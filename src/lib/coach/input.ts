@@ -57,15 +57,14 @@ const duo = (d: DuoReport) => ({
   deaths: d.deaths.map((x) => ({
     time: minutesToClock(x.timestamp / 60_000),
     victim: x.victim,
-    owner: x.owner,
+    firstDown: x.firstDown,
     killer: x.killer,
+    levels: x.levels,
   })),
   adcCsDiff: d.adcCsDiff,
   csDiffWhileSupportDown: d.csDiffWhileSupportDown,
   supportWardsPlaced: d.supportWardsPlaced,
   supportWardsKilled: d.supportWardsKilled,
-  fault: { adc: round(d.fault.adc, 1), support: round(d.fault.support, 1) },
-  blame: d.blame,
 });
 
 const botLane = (b: BotLaneAnalysis | null) => b && { untilMin: b.untilMin, ally: duo(b.ally), enemy: duo(b.enemy) };

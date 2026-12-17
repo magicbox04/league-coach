@@ -5,21 +5,21 @@ import { frameAt } from "./lane";
 export const LANE_PHASE_MIN = 15;
 /** 이 안에 이어진 바텀 데스는 한 싸움으로 본다 */
 export const CHAIN_WINDOW_MS = 30_000;
-/** CS 15개 ≈ 킬 한 번 골드. CS 손해를 데스와 같은 단위로 맞춘다 */
-export const CS_PER_DEATH = 15;
 
 export type BotRole = "ADC" | "SUPPORT";
 
 /**
- * 데스 책임:
+ * 데스가 들어 있는 싸움의 성격 (사실만, 책임 판정은 하지 않는다):
  * - GANK: 정글·미드·탑이 킬이나 어시스트에 끼어 있음
- * - 그 밖에는 그 싸움에서 먼저 죽은 쪽 (서폿이 먼저 죽고 30초 안에 원딜이 죽으면 원딜 데스도 서폿 몫)
+ * - 그 밖에는 그 싸움(30초 안에 이어진 데스)에서 먼저 죽은 쪽
  */
 export interface BotDeath {
   timestamp: number;
   victim: BotRole;
-  owner: BotRole | "GANK";
+  firstDown: BotRole | "GANK";
   killer: string | null;
+  /** 죽은 시점의 레벨: 이 팀 원딜·서폿, 상대 원딜·서폿 */
+  levels: { adc: number; support: number; enemyAdc: number; enemySupport: number };
 }
 
 export interface DuoReport {
@@ -32,12 +32,8 @@ export interface DuoReport {
   supportWardsKilled: number;
   /** 원딜 CS - 상대 원딜 CS (라인전 끝 시점) */
   adcCsDiff: number;
-  /** 그중 서폿이 먼저 죽어 원딜이 혼자였던 분에 벌어진 몫 */
+  /** 그중 서폿이 먼저 죽은 뒤 2분 동안(원딜이 혼자였던 구간) 벌어진 몫 */
   csDiffWhileSupportDown: number;
-  /** 책임 점수: 데스 1 = 1, CS 손해 15 = 1 */
-  fault: { adc: number; support: number };
-  /** 원딜·서폿 중 책임이 더 큰 쪽. 합이 1 미만이면 EVEN */
-  blame: BotRole | "BOTH" | "EVEN";
 }
 
 export interface BotLaneAnalysis {
@@ -49,14 +45,6 @@ export interface BotLaneAnalysis {
 
 const roleOf = (p: MatchParticipant): BotRole | undefined =>
   p.teamPosition === "BOTTOM" ? "ADC" : p.teamPosition === "UTILITY" ? "SUPPORT" : undefined;
-
-function blameOf(fault: DuoReport["fault"]): DuoReport["blame"] {
-  const { adc, support } = fault;
-  if (adc + support < 1) return "EVEN";
-  if (support >= adc * 1.5) return "SUPPORT";
-  if (adc >= support * 1.5) return "ADC";
-  return "BOTH";
-}
 
 /** 이벤트 시각이 몇 분째 프레임 구간에 들어가는지 (frames[m-1] < t <= frames[m]) */
 function minuteOf(timeline: TimelineDto, t: number): number {
@@ -75,10 +63,16 @@ function duoReport(
   const adc = players.find((p) => p.teamId === teamId && p.teamPosition === "BOTTOM");
   const sup = players.find((p) => p.teamId === teamId && p.teamPosition === "UTILITY");
   const enemyAdc = players.find((p) => p.teamId !== teamId && p.teamPosition === "BOTTOM");
-  if (!adc || !sup || !enemyAdc) return undefined;
+  const enemySup = players.find((p) => p.teamId !== teamId && p.teamPosition === "UTILITY");
+  if (!adc || !sup || !enemyAdc || !enemySup) return undefined;
 
   const until = untilMin * 60_000;
   const events = timeline.info.frames.flatMap((f) => f.events).filter((e) => e.timestamp <= until);
+  /** t 시점의 레벨 (LEVEL_UP 이벤트가 없으면 1) */
+  const levelAt = (id: number, t: number) =>
+    events
+      .filter((e) => e.type === "LEVEL_UP" && e.participantId === id && e.timestamp <= t)
+      .reduce((level, e) => Math.max(level, e.level ?? 1), 1);
 
   // 우리 바텀 데스를 시간순으로 모아 30초 안에 이어진 것끼리 한 싸움으로 묶는다
   const kills = events
@@ -101,15 +95,21 @@ function duoReport(
     return fight.map((k) => ({
       timestamp: k.timestamp,
       victim: k.victimId === adc.participantId ? ("ADC" as const) : ("SUPPORT" as const),
-      owner: gank ? ("GANK" as const) : first,
+      firstDown: gank ? ("GANK" as const) : first,
       killer: byId.get(k.killerId ?? 0)?.championName ?? null,
+      levels: {
+        adc: levelAt(adc.participantId, k.timestamp),
+        support: levelAt(sup.participantId, k.timestamp),
+        enemyAdc: levelAt(enemyAdc.participantId, k.timestamp),
+        enemySupport: levelAt(enemySup.participantId, k.timestamp),
+      },
     }));
   });
 
   // 서폿이 먼저 죽은 싸움 직후 두 분은 원딜이 혼자 라인에 있었다고 본다
   const supportDownMinutes = new Set(
     deaths
-      .filter((d) => d.owner === "SUPPORT")
+      .filter((d) => d.firstDown === "SUPPORT")
       .flatMap((d) => [minuteOf(timeline, d.timestamp), minuteOf(timeline, d.timestamp) + 1]),
   );
   const csAt = (m: number, id: number) => {
@@ -122,13 +122,6 @@ function duoReport(
     if (supportDownMinutes.has(m)) csDiffWhileSupportDown += csDiffAt(m) - csDiffAt(m - 1);
   }
   const adcCsDiff = csDiffAt(untilMin);
-
-  const owned = (role: BotRole) => deaths.filter((d) => d.owner === role).length;
-  const csLoss = (diff: number) => Math.max(0, -diff) / CS_PER_DEATH;
-  const fault = {
-    adc: owned("ADC") + csLoss(adcCsDiff - csDiffWhileSupportDown),
-    support: owned("SUPPORT") + csLoss(csDiffWhileSupportDown),
-  };
 
   const wards = (type: "WARD_PLACED" | "WARD_KILL") =>
     events.filter(
@@ -146,14 +139,12 @@ function duoReport(
     supportWardsKilled: wards("WARD_KILL"),
     adcCsDiff,
     csDiffWhileSupportDown,
-    fault,
-    blame: blameOf(fault),
   };
 }
 
 /**
- * 라인전(15분까지) 동안 양 팀 바텀 듀오를 분석한다.
- * 원딜이 밀린 게 원딜 탓인지, 서폿이 먼저 죽어 어쩔 수 없이 밀린 건지 가린다.
+ * 라인전(15분까지) 동안 양 팀 바텀 듀오의 데스 순서·CS·와드를 모은다.
+ * 누구 책임인지는 정하지 않는다: 조합·레벨·아이템 타이밍·상성을 숫자만으로는 알 수 없어서다.
  * 바텀 포지션이 없는 모드면 null.
  */
 export function botLaneAnalysis(match: MatchDto, timeline: TimelineDto, me: MatchParticipant): BotLaneAnalysis | null {

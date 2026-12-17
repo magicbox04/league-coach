@@ -16,9 +16,6 @@ test.describe("통계", () => {
     const lanes = page.getByRole("table", { name: "승부를 가른 라인" }).locator("tbody tr");
     await expect(lanes.nth(0).locator("td").nth(4)).toHaveText("1 (100%)");
     await expect(lanes.nth(1).locator("td").nth(2)).toHaveText("2 (100%)");
-    // 바텀이 승부를 가른 판도, 내가 바텀인 판도 없다
-    await expect(page.getByRole("table", { name: "바텀 차이" })).toHaveCount(0);
-    await expect(page.getByRole("table", { name: "내 바텀 라인전 책임" })).toHaveCount(0);
 
     const champions = page.getByRole("table", { name: "챔피언", exact: true }).locator("tbody tr");
     await expect(champions).toHaveCount(2);

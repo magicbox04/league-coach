@@ -25,7 +25,7 @@ export default async function MatchPage({ params }: { params: Promise<{ matchId:
   if (!m) notFound();
   const coaching = getCoaching(db, matchId);
   const avg = loadMyAverage(db, riotId);
-  const verdict = numberVerdict(m.roles, m.win, m.botLane);
+  const verdict = numberVerdict(m.roles, m.win);
 
   return (
     <main className="container">
@@ -69,7 +69,7 @@ export default async function MatchPage({ params }: { params: Promise<{ matchId:
       {verdict && (
         <section>
           <h2>누구 차이였나</h2>
-          <NumberVerdictView v={verdict} win={m.win} botLane={m.botLane} />
+          <NumberVerdictView v={verdict} win={m.win} />
           <p className="muted small">{VERDICT_NOTE}</p>
         </section>
       )}

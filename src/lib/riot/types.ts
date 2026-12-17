@@ -53,6 +53,9 @@ export interface TimelineEvent {
   victimId?: number;
   assistingParticipantIds?: number[];
   position?: { x: number; y: number };
+  /** LEVEL_UP: 레벨이 오른 선수와 오른 뒤 레벨 */
+  participantId?: number;
+  level?: number;
   /** WARD_PLACED: 와드를 놓은 선수 */
   creatorId?: number;
   wardType?: string;

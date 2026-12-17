@@ -59,8 +59,6 @@ export function VerdictStatsView({ losses, wins }: { losses: VerdictSummary; win
     { label: "승리", summary: wins },
   ];
   const games = (s: VerdictSummary) => s.games;
-  const botDecided = (s: VerdictSummary) => s.decisiveLane.BOTTOM;
-  const myBot = (s: VerdictSummary) => s.myBotGames;
   return (
     <>
       <h3>승패에 누가 더 영향을 줬나</h3>
@@ -91,43 +89,9 @@ export function VerdictStatsView({ losses, wins }: { losses: VerdictSummary; win
         total={games}
       />
 
-      {rows.some((r) => botDecided(r.summary) > 0) && (
-        <>
-          <h3>바텀이 승부를 가른 판: 원딜 차이? 서폿 차이?</h3>
-          <CountTable
-            label="바텀 차이"
-            rows={rows}
-            columns={[
-              ["ADC", "원딜 차이"],
-              ["SUPPORT", "서폿 차이"],
-              ["BOTH", "둘 다"],
-            ]}
-            pick={(s) => s.botLaneGap}
-            total={botDecided}
-          />
-        </>
-      )}
-
-      {rows.some((r) => myBot(r.summary) > 0) && (
-        <>
-          <h3>내가 바텀일 때 라인전 책임 (15분까지)</h3>
-          <CountTable
-            label="내 바텀 라인전 책임"
-            rows={rows}
-            columns={[
-              ["ADC", "원딜 책임"],
-              ["SUPPORT", "서폿 책임"],
-              ["BOTH", "둘 다"],
-              ["EVEN", "뚜렷하지 않음"],
-            ]}
-            pick={(s) => s.myBotLaneBlame}
-            total={myBot}
-          />
-        </>
-      )}
       <p className="muted small">
-        판마다 15분 골드 차이와 바텀 라인전 분석으로 낸 숫자 판정을 셉니다. 진 판에서 바텀이 밀렸으면 원딜/서폿 차이는
-        데스 순서와 CS 손해로 본 책임을 따릅니다.
+        판마다 15분 골드 차이로 낸 숫자 판정을 셉니다. 바텀이 원딜 차이였는지 서폿 차이였는지는 숫자만으로 가릴 수
+        없어 세지 않습니다.
       </p>
     </>
   );

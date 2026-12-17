@@ -83,7 +83,7 @@ describe("buildCoachingInput", () => {
     expect(bot).toEqual({ at10: -500, at15: -500, final: 0 });
   });
 
-  it("바텀 라인전 분석을 데스 시각과 반올림한 책임 점수로 넣는다", () => {
+  it("바텀 라인전은 데스 시각·순서·레벨 같은 사실만 넣는다", () => {
     const tl = structuredClone(timeline);
     tl.info.frames[6].events.push(
       { type: "CHAMPION_KILL", timestamp: 300_000, victimId: 5, killerId: 10, assistingParticipantIds: [9] },
@@ -95,12 +95,13 @@ describe("buildCoachingInput", () => {
       adc: "Jinx",
       support: "Lulu",
       deaths: [
-        { time: "5:00", victim: "SUPPORT", owner: "SUPPORT", killer: "Thresh" },
-        { time: "5:15", victim: "ADC", owner: "SUPPORT", killer: "Caitlyn" },
+        { time: "5:00", victim: "SUPPORT", firstDown: "SUPPORT", killer: "Thresh", levels: expect.any(Object) },
+        { time: "5:15", victim: "ADC", firstDown: "SUPPORT", killer: "Caitlyn", levels: expect.any(Object) },
       ],
-      fault: { adc: 0, support: 2 },
-      blame: "SUPPORT",
     });
+    // 코드는 책임을 정하지 않는다: 결론은 AI가 조합·레벨·상성까지 보고 낸다
+    expect(bot?.ally).not.toHaveProperty("blame");
+    expect(bot?.ally).not.toHaveProperty("fault");
   });
 
   it("포지션이 없는 모드면 비교가 비고 바텀 차이는 null", () => {

@@ -31,56 +31,57 @@ function enemyAdcFarms(tl: TimelineDto, from: number, to: number, perMin: number
   return tl;
 }
 
+const LV1 = { adc: 1, support: 1, enemyAdc: 1, enemySupport: 1 };
+
 describe("botLaneAnalysis", () => {
-  it("데스도 CS 차이도 없으면 책임 없음", () => {
+  it("라인전 바텀 데스가 없으면 빈 기록", () => {
     const { ally, enemy, untilMin } = botLaneAnalysis(match, timeline, me)!;
     expect(untilMin).toBe(15);
     expect([ally.adc, ally.support, enemy.adc, enemy.support]).toEqual(["Jinx", "Lulu", "Caitlyn", "Thresh"]);
-    expect(ally).toMatchObject({ deaths: [], adcCsDiff: 0, fault: { adc: 0, support: 0 }, blame: "EVEN" });
+    expect(ally).toMatchObject({ deaths: [], adcCsDiff: 0, csDiffWhileSupportDown: 0 });
   });
 
-  it("서폿이 먼저 죽고 30초 안에 원딜이 죽으면 둘 다 서폿 몫", () => {
+  it("30초 안에 이어진 데스는 한 싸움: 서폿이 먼저 죽었다고 기록한다", () => {
     const tl = withEvents([kill(300, 5, 10, [9]), kill(315, 4, 9, [10])]);
-    const { ally } = botLaneAnalysis(match, tl, me)!;
-    expect(ally.deaths).toEqual([
-      { timestamp: 300_000, victim: "SUPPORT", owner: "SUPPORT", killer: "Thresh" },
-      { timestamp: 315_000, victim: "ADC", owner: "SUPPORT", killer: "Caitlyn" },
+    expect(botLaneAnalysis(match, tl, me)!.ally.deaths).toEqual([
+      { timestamp: 300_000, victim: "SUPPORT", firstDown: "SUPPORT", killer: "Thresh", levels: LV1 },
+      { timestamp: 315_000, victim: "ADC", firstDown: "SUPPORT", killer: "Caitlyn", levels: LV1 },
     ]);
-    expect(ally.fault).toEqual({ adc: 0, support: 2 });
-    expect(ally.blame).toBe("SUPPORT");
   });
 
-  it("원딜이 먼저 죽으면 원딜 몫, 30초가 지나 죽은 건 따로 본다", () => {
+  it("30초가 지나 죽은 건 다른 싸움으로 본다", () => {
     const tl = withEvents([kill(360, 4, 9), kill(400, 5, 10)]);
-    const { ally } = botLaneAnalysis(match, tl, me)!;
-    expect(ally.deaths.map((d) => d.owner)).toEqual(["ADC", "SUPPORT"]);
-    expect(ally.blame).toBe("BOTH");
+    expect(botLaneAnalysis(match, tl, me)!.ally.deaths.map((d) => d.firstDown)).toEqual(["ADC", "SUPPORT"]);
   });
 
-  it("정글이 끼어 있으면 갱으로 보고 원딜·서폿 책임에서 뺀다", () => {
+  it("정글이 끼어 있으면 갱", () => {
     const tl = withEvents([kill(420, 4, 7, [9])]);
-    const { ally } = botLaneAnalysis(match, tl, me)!;
-    expect(ally.deaths[0].owner).toBe("GANK");
-    expect(ally.fault).toEqual({ adc: 0, support: 0 });
+    expect(botLaneAnalysis(match, tl, me)!.ally.deaths[0].firstDown).toBe("GANK");
   });
 
-  it("서폿이 죽은 뒤 두 분 동안 벌어진 CS 차이는 서폿 몫", () => {
-    // 5:10 서폿 사망 → 6분, 7분 구간에 상대 원딜이 분마다 CS 10개 더
-    const tl = enemyAdcFarms(withEvents([kill(310, 5, 10)]), 6, 7, 10);
-    const { ally } = botLaneAnalysis(match, tl, me)!;
-    expect(ally.adcCsDiff).toBe(-20);
-    expect(ally.csDiffWhileSupportDown).toBe(-20);
-    expect(ally.fault.adc).toBe(0);
-    expect(ally.fault.support).toBeCloseTo(1 + 20 / 15);
-    expect(ally.blame).toBe("SUPPORT");
+  it("죽은 시점의 양 팀 바텀 레벨 (상대만 6레벨인 싸움)", () => {
+    const tl = withEvents([kill(400, 5, 10, [9])]);
+    const up = (sec: number, participantId: number, level: number) =>
+      tl.info.frames[7].events.push({ type: "LEVEL_UP", timestamp: sec * 1000, participantId, level });
+    up(380, 4, 5);
+    up(390, 5, 4);
+    up(395, 9, 6);
+    up(396, 10, 6);
+    up(405, 4, 6); // 죽은 뒤에 오른 레벨은 세지 않는다
+    expect(botLaneAnalysis(match, tl, me)!.ally.deaths[0].levels).toEqual({
+      adc: 5,
+      support: 4,
+      enemyAdc: 6,
+      enemySupport: 6,
+    });
   });
 
-  it("서폿이 살아 있을 때 벌어진 CS 차이는 원딜 몫", () => {
-    const tl = enemyAdcFarms(structuredClone(timeline), 3, 12, 3);
+  it("서폿이 먼저 죽은 뒤 두 분 동안 벌어진 원딜 CS 차이를 따로 센다", () => {
+    // 5:10 서폿 사망 → 6분, 7분 구간에 상대 원딜이 분마다 CS 10개 더, 그 뒤 9~10분에 5개씩 더
+    const tl = enemyAdcFarms(enemyAdcFarms(withEvents([kill(310, 5, 10)]), 6, 7, 10), 9, 10, 5);
     const { ally } = botLaneAnalysis(match, tl, me)!;
     expect(ally.adcCsDiff).toBe(-30);
-    expect(ally.fault).toEqual({ adc: 2, support: 0 });
-    expect(ally.blame).toBe("ADC");
+    expect(ally.csDiffWhileSupportDown).toBe(-20);
   });
 
   it("15분 뒤 데스는 보지 않고, 서폿 와드는 15분까지 센다", () => {
@@ -96,10 +97,13 @@ describe("botLaneAnalysis", () => {
     expect([ally.supportWardsPlaced, ally.supportWardsKilled]).toEqual([1, 1]);
   });
 
-  it("상대 바텀도 같은 방식으로 본다", () => {
+  it("상대 바텀 데스는 상대 쪽 기록에 들어간다", () => {
     const tl = withEvents([kill(500, 10, 4, [5]), kill(510, 9, 5, [4])]);
     const { enemy, ally } = botLaneAnalysis(match, tl, me)!;
-    expect(enemy.blame).toBe("SUPPORT");
+    expect(enemy.deaths.map((d) => [d.victim, d.firstDown])).toEqual([
+      ["SUPPORT", "SUPPORT"],
+      ["ADC", "SUPPORT"],
+    ]);
     expect(ally.deaths).toEqual([]);
   });
 
