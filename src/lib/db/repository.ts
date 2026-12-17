@@ -11,12 +11,17 @@ export function findAccount(db: DatabaseSync, gameName: string, tagLine: string)
   return row && { puuid: row.puuid, gameName: row.game_name, tagLine: row.tag_line };
 }
 
-export function saveAccount(db: DatabaseSync, account: RiotAccount): void {
+/** lookup: 찾을 때 쓴 Riot ID. Riot이 돌려준 표기와 달라도 같은 키로 다시 찾을 수 있게 한다. */
+export function saveAccount(
+  db: DatabaseSync,
+  account: RiotAccount,
+  lookup: { gameName: string; tagLine: string } = account,
+): void {
   db.prepare(
     `INSERT INTO accounts (riot_id, puuid, game_name, tag_line) VALUES (?, ?, ?, ?)
      ON CONFLICT (riot_id) DO UPDATE SET puuid = excluded.puuid,
        game_name = excluded.game_name, tag_line = excluded.tag_line`,
-  ).run(riotIdKey(account.gameName, account.tagLine), account.puuid, account.gameName, account.tagLine);
+  ).run(riotIdKey(lookup.gameName, lookup.tagLine), account.puuid, account.gameName, account.tagLine);
 }
 
 export function hasMatch(db: DatabaseSync, matchId: string): boolean {

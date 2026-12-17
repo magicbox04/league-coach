@@ -29,13 +29,19 @@ describe("openDatabase", () => {
 describe("계정", () => {
   it("Riot ID는 대소문자와 앞뒤 공백을 무시하고 찾는다", () => {
     const db = openDatabase(":memory:");
-    saveAccount(db, { puuid: "p1", gameName: "Hide On Bush", tagLine: "KR1" });
-    expect(findAccount(db, " hide on bush", "kr1 ")).toEqual({
+    saveAccount(db, { puuid: "p1", gameName: "Test Player One", tagLine: "KR1" });
+    expect(findAccount(db, " test player one", "kr1 ")).toEqual({
       puuid: "p1",
-      gameName: "Hide On Bush",
+      gameName: "Test Player One",
       tagLine: "KR1",
     });
     expect(findAccount(db, "other", "KR1")).toBeUndefined();
+  });
+
+  it("찾을 때 쓴 Riot ID로 저장하면 Riot 표기가 달라도 다시 찾는다", () => {
+    const db = openDatabase(":memory:");
+    saveAccount(db, { puuid: "p1", gameName: "Tester", tagLine: "KR1" }, { gameName: "tester ", tagLine: "kr1" });
+    expect(findAccount(db, "TESTER", "KR1")?.gameName).toBe("Tester");
   });
 });
 
