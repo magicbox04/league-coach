@@ -1,4 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
+import type { Coaching } from "@/lib/coach/coach";
 import type { MatchDto, RiotAccount, TimelineDto } from "@/lib/riot/types";
 
 const riotIdKey = (gameName: string, tagLine: string) =>
@@ -66,4 +67,23 @@ export function listMatchIds(db: DatabaseSync, limit = 20): string[] {
     .prepare("SELECT match_id FROM matches ORDER BY game_creation DESC LIMIT ?")
     .all(limit) as { match_id: string }[];
   return rows.map((r) => r.match_id);
+}
+
+export interface StoredCoaching {
+  coaching: Coaching;
+  model: string;
+  createdAt: number;
+}
+
+export function getCoaching(db: DatabaseSync, matchId: string): StoredCoaching | undefined {
+  const row = db
+    .prepare("SELECT model, coaching_json, created_at FROM coachings WHERE match_id = ?")
+    .get(matchId) as { model: string; coaching_json: string; created_at: number } | undefined;
+  return row && { coaching: JSON.parse(row.coaching_json), model: row.model, createdAt: row.created_at };
+}
+
+export function saveCoaching(db: DatabaseSync, matchId: string, coaching: Coaching, model: string, now = Date.now()): void {
+  db.prepare(
+    "INSERT OR REPLACE INTO coachings (match_id, model, coaching_json, created_at) VALUES (?, ?, ?, ?)",
+  ).run(matchId, model, JSON.stringify(coaching), now);
 }

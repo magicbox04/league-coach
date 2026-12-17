@@ -1,0 +1,66 @@
+import { describe, expect, it } from "vitest";
+import type { CoachClient } from "@/lib/coach/coach";
+import { getOrCreateCoaching } from "@/lib/coach/service";
+import { openDatabase } from "@/lib/db/database";
+import { getCoaching, saveMatch } from "@/lib/db/repository";
+import { computeMatchMetrics } from "@/lib/metrics";
+import { sampleCoaching } from "../fixtures/coaching";
+import { makeMatch } from "../fixtures/make-match";
+
+function setup() {
+  const db = openDatabase(":memory:");
+  const { match, timeline } = makeMatch("KR_7000000001");
+  saveMatch(db, match, timeline);
+  const metrics = computeMatchMetrics(match, timeline, "test-puuid-me");
+  let calls = 0;
+  const client = {
+    beta: {
+      messages: {
+        create: async () => {
+          calls++;
+          return {
+            model: "claude-opus-5-5",
+            stop_reason: "end_turn",
+            content: [{ type: "text", text: JSON.stringify(sampleCoaching) }],
+          };
+        },
+      },
+    },
+  } as unknown as CoachClient;
+  return { db, metrics, client, calls: () => calls };
+}
+
+describe("getOrCreateCoaching", () => {
+  it("처음에는 Claude에 요청하고 결과를 DB에 저장한다", async () => {
+    const { db, metrics, client, calls } = setup();
+    const result = await getOrCreateCoaching(db, client, metrics, () => 1234);
+    expect(result).toEqual({ coaching: sampleCoaching, model: "claude-opus-5-5", createdAt: 1234 });
+    expect(calls()).toBe(1);
+    expect(getCoaching(db, metrics.matchId)).toEqual(result);
+  });
+
+  it("같은 판은 다시 분석하지 않는다", async () => {
+    const { db, metrics, client, calls } = setup();
+    await getOrCreateCoaching(db, client, metrics);
+    await getOrCreateCoaching(db, client, metrics);
+    expect(calls()).toBe(1);
+  });
+
+  it("동시에 두 번 요청해도 Claude는 한 번만 부른다", async () => {
+    const { db, metrics, client, calls } = setup();
+    const [a, b] = await Promise.all([
+      getOrCreateCoaching(db, client, metrics),
+      getOrCreateCoaching(db, client, metrics),
+    ]);
+    expect(a).toEqual(b);
+    expect(calls()).toBe(1);
+  });
+
+  it("실패하면 저장하지 않고, 다음 요청에서 다시 시도한다", async () => {
+    const { db, metrics, client } = setup();
+    const failing = { beta: { messages: { create: async () => Promise.reject(new Error("네트워크")) } } };
+    await expect(getOrCreateCoaching(db, failing as unknown as CoachClient, metrics)).rejects.toThrow("네트워크");
+    expect(getCoaching(db, metrics.matchId)).toBeUndefined();
+    await expect(getOrCreateCoaching(db, client, metrics)).resolves.toMatchObject({ coaching: sampleCoaching });
+  });
+});

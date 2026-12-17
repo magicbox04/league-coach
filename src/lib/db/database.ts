@@ -24,6 +24,14 @@ const MIGRATIONS = [
 
   CREATE INDEX matches_by_creation ON matches (game_creation DESC);
   `,
+  `
+  CREATE TABLE coachings (
+    match_id       TEXT PRIMARY KEY REFERENCES matches (match_id),
+    model          TEXT NOT NULL,
+    coaching_json  TEXT NOT NULL,
+    created_at     INTEGER NOT NULL
+  );
+  `,
 ];
 
 export function openDatabase(path: string): DatabaseSync {
