@@ -13,6 +13,7 @@ describe("computeMatchMetrics", () => {
       durationMin: 25,
       champion: "Ahri",
       position: "MIDDLE",
+      teamId: 100,
       win: true,
       kills: 5,
       deaths: 2,

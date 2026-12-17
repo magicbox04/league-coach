@@ -13,6 +13,8 @@ export interface MatchMetrics {
   durationMin: number;
   champion: string;
   position: string;
+  /** 100 = 블루, 200 = 레드 */
+  teamId: number;
   win: boolean;
   kills: number;
   deaths: number;
@@ -45,6 +47,7 @@ export function computeMatchMetrics(match: MatchDto, timeline: TimelineDto, puui
     durationMin: minutes,
     champion: me.championName,
     position: me.teamPosition,
+    teamId: me.teamId,
     win: me.win,
     kills: me.kills,
     deaths: me.deaths,
