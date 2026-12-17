@@ -1,4 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
+import Anthropic from "@anthropic-ai/sdk";
 import { databasePath, type RiotConfig } from "./config";
 import { openDatabase } from "./db/database";
 import { RiotClient } from "./riot/client";
@@ -7,6 +8,7 @@ import { RiotClient } from "./riot/client";
 const shared = globalThis as typeof globalThis & {
   lolCoachDb?: DatabaseSync;
   lolCoachRiot?: RiotClient;
+  lolCoachAnthropic?: Anthropic;
 };
 
 export function getDb(): DatabaseSync {
@@ -17,4 +19,9 @@ export function getDb(): DatabaseSync {
 export function getRiotClient(config: RiotConfig): RiotClient {
   shared.lolCoachRiot ??= new RiotClient({ apiKey: config.apiKey, platform: config.platform });
   return shared.lolCoachRiot;
+}
+
+export function getAnthropic(apiKey: string): Anthropic {
+  shared.lolCoachAnthropic ??= new Anthropic({ apiKey });
+  return shared.lolCoachAnthropic;
 }

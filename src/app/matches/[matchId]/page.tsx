@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { loadRiotId } from "@/lib/config";
+import { getCoaching } from "@/lib/db/repository";
 import { minutesToClock, positionName, queueName, shortDateTime, signed } from "@/lib/format";
 import { loadMyMatch } from "@/lib/matches";
 import type { LaneDiff } from "@/lib/metrics";
 import { getDb } from "@/lib/server";
+import { CoachButton } from "./coach-button";
+import { CoachingView } from "./coaching-view";
 import { DeathMap } from "./death-map";
 import { GoldLeadChart } from "./gold-lead-chart";
 
@@ -12,8 +15,10 @@ export const dynamic = "force-dynamic";
 
 export default async function MatchPage({ params }: { params: Promise<{ matchId: string }> }) {
   const { matchId } = await params;
-  const m = loadMyMatch(getDb(), loadRiotId(), matchId);
+  const db = getDb();
+  const m = loadMyMatch(db, loadRiotId(), matchId);
   if (!m) notFound();
+  const coaching = getCoaching(db, matchId);
 
   return (
     <main className="container">
@@ -36,6 +41,11 @@ export default async function MatchPage({ params }: { params: Promise<{ matchId:
         <Stat label="K / D / A" value={`${m.kills} / ${m.deaths} / ${m.assists}`} sub={`KDA ${m.kda.toFixed(2)}`} />
         <Stat label="CS" value={String(m.cs)} sub={`분당 ${m.csPerMin.toFixed(1)}`} />
         <Stat label="시야 점수" value={String(m.visionScore)} sub={`분당 ${m.visionPerMin.toFixed(2)}`} />
+      </section>
+
+      <section>
+        <h2>AI 코칭</h2>
+        {coaching ? <CoachingView stored={coaching} /> : <CoachButton matchId={m.matchId} />}
       </section>
 
       <section>

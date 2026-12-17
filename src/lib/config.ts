@@ -43,6 +43,11 @@ export function loadRiotConfig(env: Env = process.env): RiotConfig {
   };
 }
 
+/** Claude API 키. SDK가 다른 자격 증명으로 몰래 넘어가지 않도록 .env 값을 직접 넘긴다. */
+export function loadAnthropicKey(env: Env = process.env): string {
+  return requireVars(env, ["ANTHROPIC_API_KEY"]).ANTHROPIC_API_KEY;
+}
+
 export function databasePath(env: Env = process.env): string {
   return env.DATABASE_PATH?.trim() || "data/lolcoach.db";
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ConfigError, databasePath, loadRiotConfig, loadRiotId } from "@/lib/config";
+import { ConfigError, databasePath, loadAnthropicKey, loadRiotConfig, loadRiotId } from "@/lib/config";
 
 const full = {
   RIOT_API_KEY: " RGAPI-test-key-not-real ",
@@ -42,6 +42,13 @@ describe("loadRiotId", () => {
 
   it("Riot ID가 없으면 ConfigError", () => {
     expect(() => loadRiotId({})).toThrow(ConfigError);
+  });
+});
+
+describe("loadAnthropicKey", () => {
+  it("키를 돌려주고, 비어 있으면 변수 이름만 알려 준다", () => {
+    expect(loadAnthropicKey({ ANTHROPIC_API_KEY: " sk-ant-test-not-real " })).toBe("sk-ant-test-not-real");
+    expect(() => loadAnthropicKey({ ANTHROPIC_API_KEY: "" })).toThrow("ANTHROPIC_API_KEY");
   });
 });
 

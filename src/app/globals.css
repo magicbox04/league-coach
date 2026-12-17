@@ -241,3 +241,53 @@ h2 {
   font-size: 420px;
   font-weight: 700;
 }
+
+.coaching-summary {
+  font-size: 1.05em;
+  margin: 0 0 16px;
+}
+
+.coaching-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.coaching-points,
+.next-focus {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 16px;
+}
+
+.coaching-points h3 {
+  font-size: 0.95em;
+  margin: 0 0 8px;
+}
+
+.coaching-points.good h3 {
+  color: var(--win);
+}
+
+.coaching-points.bad h3 {
+  color: var(--loss);
+}
+
+.coaching-points ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.coaching-points li p,
+.next-focus p {
+  margin: 2px 0 8px;
+}
+
+.next-focus {
+  margin-top: 12px;
+  border-color: var(--accent);
+}
+
+.coach-request p {
+  margin: 8px 0 0;
+}
