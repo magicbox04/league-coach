@@ -1,5 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { Coaching } from "@/lib/coach/coach";
+import type { WeeklyReport } from "@/lib/coach/weekly-report";
 import type { MatchDto, RiotAccount, TimelineDto } from "@/lib/riot/types";
 
 const riotIdKey = (gameName: string, tagLine: string) =>
@@ -86,4 +87,32 @@ export function saveCoaching(db: DatabaseSync, matchId: string, coaching: Coachi
   db.prepare(
     "INSERT OR REPLACE INTO coachings (match_id, model, coaching_json, created_at) VALUES (?, ?, ?, ?)",
   ).run(matchId, model, JSON.stringify(coaching), now);
+}
+
+export interface StoredWeeklyReport {
+  report: WeeklyReport;
+  model: string;
+  createdAt: number;
+  matchIds: string[];
+}
+
+export function getWeeklyReport(db: DatabaseSync, weekStart: number): StoredWeeklyReport | undefined {
+  const row = db
+    .prepare("SELECT match_ids, model, report_json, created_at FROM weekly_reports WHERE week_start = ?")
+    .get(weekStart) as { match_ids: string; model: string; report_json: string; created_at: number } | undefined;
+  return (
+    row && {
+      report: JSON.parse(row.report_json),
+      model: row.model,
+      createdAt: row.created_at,
+      matchIds: JSON.parse(row.match_ids),
+    }
+  );
+}
+
+export function saveWeeklyReport(db: DatabaseSync, weekStart: number, stored: StoredWeeklyReport): void {
+  db.prepare(
+    `INSERT OR REPLACE INTO weekly_reports (week_start, match_ids, model, report_json, created_at)
+     VALUES (?, ?, ?, ?, ?)`,
+  ).run(weekStart, JSON.stringify(stored.matchIds), stored.model, JSON.stringify(stored.report), stored.createdAt);
 }

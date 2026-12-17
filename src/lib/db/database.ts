@@ -32,6 +32,15 @@ const MIGRATIONS = [
     created_at     INTEGER NOT NULL
   );
   `,
+  `
+  CREATE TABLE weekly_reports (
+    week_start   INTEGER PRIMARY KEY,  -- 한국 시간 월요일 0시 epoch ms
+    match_ids    TEXT NOT NULL,        -- 리포트를 만들 때 들어간 경기 (JSON 배열)
+    model        TEXT NOT NULL,
+    report_json  TEXT NOT NULL,
+    created_at   INTEGER NOT NULL
+  );
+  `,
 ];
 
 export function openDatabase(path: string): DatabaseSync {
