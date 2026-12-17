@@ -5,11 +5,13 @@ import { getCoaching } from "@/lib/db/repository";
 import { minutesToClock, positionName, queueName, shortDateTime, signed } from "@/lib/format";
 import { loadMyAverage, loadMyMatch } from "@/lib/matches";
 import type { LaneDiff } from "@/lib/metrics";
+import { numberVerdict } from "@/lib/metrics/verdict";
 import { getDb } from "@/lib/server";
 import { AiRequestButton } from "../../ai-request-button";
 import { CoachingView } from "./coaching-view";
 import { DeathMap } from "./death-map";
 import { GoldLeadChart } from "./gold-lead-chart";
+import { NumberVerdictView, VERDICT_NOTE } from "./number-verdict-view";
 import { RoleTable } from "./role-table";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +24,7 @@ export default async function MatchPage({ params }: { params: Promise<{ matchId:
   if (!m) notFound();
   const coaching = getCoaching(db, matchId);
   const avg = loadMyAverage(db, riotId);
+  const verdict = numberVerdict(m.roles, m.win);
 
   return (
     <main className="container">
@@ -61,6 +64,14 @@ export default async function MatchPage({ params }: { params: Promise<{ matchId:
         />
       </section>
       {avg && <p className="muted small">평균은 최근 {avg.games}판 기준입니다 (이 판 포함).</p>}
+
+      {verdict && (
+        <section>
+          <h2>누구 차이였나</h2>
+          <NumberVerdictView v={verdict} win={m.win} />
+          <p className="muted small">{VERDICT_NOTE}</p>
+        </section>
+      )}
 
       <section>
         <h2>AI 코칭</h2>

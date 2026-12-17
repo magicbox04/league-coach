@@ -10,7 +10,7 @@ test.describe("AI 코칭", () => {
     await expect(page.getByLabel("다음 판에 신경 쓸 것")).toContainText("상대 정글 위치 확인");
     await expect(page.getByRole("button", { name: "AI 코칭 받기" })).toHaveCount(0);
 
-    const verdict = page.getByRole("group", { name: "판정" });
+    const verdict = page.getByRole("group", { name: "AI 판정" });
     await expect(verdict).toContainText("내가 이끈 판");
     await expect(verdict).toContainText("미드 차이");
     await expect(verdict).toContainText("킬 관여 85%");

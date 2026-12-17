@@ -1,0 +1,33 @@
+import type { Verdict } from "@/lib/coach/coach";
+
+/** 숫자 판정과 AI 판정이 함께 쓰는 이름 */
+export const LANE_NAMES: Record<Verdict["decisiveLane"], string> = {
+  TOP: "탑 차이",
+  JUNGLE: "정글 차이",
+  MIDDLE: "미드 차이",
+  BOTTOM: "바텀 차이",
+  NONE: "뚜렷한 라인 차이 없음",
+};
+
+export const BOT_GAP_NAMES: Record<NonNullable<Verdict["botLaneGap"]>, string> = {
+  ADC: "원딜 차이",
+  SUPPORT: "서폿 차이",
+  BOTH: "원딜·서폿 둘 다",
+};
+
+export function laneLabel(lane: Verdict["decisiveLane"], botGap: Verdict["botLaneGap"]): string {
+  return lane === "BOTTOM" && botGap ? `${LANE_NAMES.BOTTOM} (${BOT_GAP_NAMES[botGap]})` : LANE_NAMES[lane];
+}
+
+export function impactLabel(impact: Verdict["impact"], win: boolean): string {
+  switch (impact) {
+    case "me":
+      return win ? "내가 이끈 판" : "내 몫이 컸던 패배";
+    case "team":
+      return win ? "팀이 이끈 판" : "팀원 몫이 컸던 패배";
+    case "both":
+      return "나와 팀 영향이 비슷";
+    case "unclear":
+      return "판단하기 어려움";
+  }
+}

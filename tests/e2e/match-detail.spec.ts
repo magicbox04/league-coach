@@ -25,6 +25,13 @@ test.describe("경기 상세", () => {
     await expect(at10).toContainText("+300");
     await expect(laneRow("15분")).toContainText("+750");
 
+    // AI 코칭 없이 숫자로 판정한다: 미드만 15분 골드 +750
+    const verdict = page.getByRole("group", { name: "숫자로 본 판정" });
+    await expect(verdict).toContainText("내가 이끈 판");
+    await expect(verdict).toContainText("5명 중 가장 크게 앞섰습니다");
+    await expect(verdict).toContainText("미드 차이");
+    await expect(verdict).toContainText("탑 0 · 정글 0 · 미드 +750 · 바텀 0");
+
     const roles = page.getByRole("table", { name: "포지션별 비교" });
     await expect(roles.locator("tbody tr")).toHaveCount(5);
     const mid = roles.locator("tr.me");
