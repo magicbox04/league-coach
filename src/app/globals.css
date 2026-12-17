@@ -371,3 +371,60 @@ h2 {
   white-space: normal;
   max-width: 220px;
 }
+
+.bucket-tables {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.bucket-table {
+  width: auto;
+  min-width: 260px;
+}
+.bucket-table caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: 4px;
+}
+.bucket-table th {
+  text-align: left;
+  font-weight: normal;
+  padding-right: 16px;
+}
+.bucket-table td {
+  text-align: right;
+  padding-left: 12px;
+}
+.pattern-dot {
+  fill-opacity: 0.6;
+}
+.pattern-dot.lane,
+.legend-dot.lane {
+  fill: var(--loss);
+  background: var(--loss);
+}
+.pattern-dot.mid,
+.legend-dot.mid {
+  fill: var(--accent);
+  background: var(--accent);
+}
+.pattern-dot.late,
+.legend-dot.late {
+  fill: var(--win);
+  background: var(--win);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+}
+.legend > span {
+  white-space: nowrap;
+}
+.legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}

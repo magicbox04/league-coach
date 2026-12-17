@@ -1,4 +1,5 @@
 import { minutesToClock, signed } from "@/lib/format";
+import { LANE_PHASE_MIN } from "./bot-lane";
 import { LOST_AFTER_DEATH_MS, type Death } from "./deaths";
 import type { GoldPoint } from "./gold";
 import type { ObjectiveEvent } from "./objectives";
@@ -19,7 +20,7 @@ const MAX_SCENE_MS = 120_000;
 const LEAD_IN_MS = 15_000;
 /** 1분 사이 팀 골드가 이만큼 넘게 줄면 장면 후보 */
 const GOLD_SWING = 1_500;
-const LANE_PHASE_MS = 15 * 60_000;
+const LANE_PHASE_MS = LANE_PHASE_MIN * 60_000;
 
 interface Moment {
   t: number;
