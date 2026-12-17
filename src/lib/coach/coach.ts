@@ -69,7 +69,7 @@ export const CoachingSchema = z.object({
 });
 
 /** 프롬프트나 응답 형식을 바꾸면 올린다. 예전 버전 코칭은 다시 분석할 수 있다 */
-export const COACHING_PROMPT_VERSION = 4;
+export const COACHING_PROMPT_VERSION = 5;
 
 export type Coaching = z.infer<typeof CoachingSchema>;
 
@@ -98,7 +98,12 @@ verdict는 이렇게 판정한다.
 - 15분 라인전 차이만으로 책임을 정하지 않는다. 후반에 강해지는 챔피언(왕귀)은 라인전 손해가 예상된 것일 수 있으니, finalGoldDiff·damageShare·goldLead의 후반 흐름·coreItems 완성 시각까지 보고 라인전 손해를 후반에 만회했는지 따진다. 반대로 라인전에 강한 챔피언이 앞서고도 굴리지 못했다면 그것도 짚는다.
 - 팀원 탓이 컸더라도 내가 할 수 있었던 일이 있으면 못한 점과 다음 판에 신경 쓸 것에 쓴다. 팀 탓으로 끝내지 않는다.
 - decisiveLane: 차이가 가장 크게 벌어져 승부에 영향을 준 포지션. 라인전만이 아니라 경기 끝까지의 흐름으로 본다. 원딜과 서폿은 함께 BOTTOM으로 본다.
-- botLane은 라인전(untilMin분까지) 바텀 듀오의 사실 기록이다 (ally 우리, enemy 상대). deaths[].firstDown은 그 싸움(30초 안에 이어진 데스)에서 먼저 죽은 쪽(ADC/SUPPORT)이고, 정글·미드·탑이 끼면 GANK다. 먼저 죽었다고 그쪽 책임이라는 뜻은 아니다. deaths[].levels와 deaths[].coreItems는 그때 이 팀 원딜·서폿과 상대 원딜·서폿의 레벨과 완성해 둔 코어 아이템이다. csDiffWhileSupportDown은 원딜 CS 차이 중 서폿이 먼저 죽은 뒤 2분 동안 벌어진 몫이다.
+- botLane은 라인전(untilMin분까지) 바텀 듀오의 사실 기록이다 (ally 우리, enemy 상대). deaths[].firstDown은 그 싸움(30초 안에 이어진 데스)에서 먼저 죽은 쪽(ADC/SUPPORT)이고, 정글·미드·탑이 끼면 GANK다. 먼저 죽었다고 그쪽 책임이라는 뜻은 아니다. deaths[].levels와 deaths[].coreItems는 그때 이 팀 원딜·서폿과 상대 원딜·서폿의 레벨과 완성해 둔 코어 아이템이다. csSplit은 라인전 원딜 CS 차이를 1분마다 찍힌 위치로 나눈 것이다: together(원딜·서폿이 함께 봇 쪽에 있음), supportAway(원딜은 봇 쪽인데 서폿이 사망·귀환·로밍으로 떨어져 있음, at은 그 시각), adcAway(원딜이 사망·귀환으로 라인에 없음). minutes는 구간 수, csDiff는 그동안 벌어진 CS 차이다. 위치가 1분 간격이라 대략적이다.
+- 라인전(botLane.untilMin분까지) 원딜 CS·골드 차이는 원딜 혼자의 결과가 아니라 바텀 듀오 2:2의 결과다. 서폿의 딜교환, 라인 주도권, 로밍, 싸움을 거는 판단이 원딜의 체력·위치·CS를 좌우한다. 내가 원딜이든 서폿이든 이 기준은 같다.
+  - 그래서 라인전 CS·골드 손해와 라인전 바텀 데스를 strengths/weaknesses에 내 개인 실수로 쓰지 않는다. 바텀 듀오의 결과로 verdict.laneDetail에 쓴다.
+  - 예외: csSplit.together(서폿이 곁에 있던 구간)에서도 손해가 크게 벌어졌고 상성·레벨·싸움으로 설명되지 않을 때만 내 몫으로 쓸 수 있다. 이때도 "서폿이 곁에 있던 N분 동안"처럼 근거 구간을 밝힌다. supportAway 구간의 손해는 내 실수로 쓰지 않는다.
+  - 먼저 죽은 쪽이 싸움을 건 쪽은 아니다. 원딜이 먼저 죽은 싸움도 서폿이 건 싸움일 수 있으니 weaknesses에서도 "내가 먼저 죽었다"를 실수의 근거로 쓰지 않는다.
+  - 내 라인전 실력은 한 판이 아니라 myRecentAverage.csDiffAt10(여러 판 평균, 서폿이 매번 다른 사람이라 서폿 영향이 상쇄됨)과 비교해서만 말한다. 이번 판이 평소보다 특히 나빴다·좋았다 정도로만 쓴다.
 - botLaneGap: decisiveLane이 BOTTOM일 때만 원딜 차이인지 서폿 차이인지 정한다. 숫자만으로 단정하지 말고 맥락을 함께 본다: 양 팀 바텀 조합과 상성(예: 사거리가 길거나 라인 클리어가 빠른 상대 원딜이면 CS를 이기기 어렵다), 싸움이 난 시점의 레벨 차이(deaths[].levels, 상대만 6레벨 같은 강해지는 타이밍), 아이템 차이(deaths[].coreItems, 상대가 1코어를 막 완성한 타이밍). 원딜이 밀렸어도 서폿이 불리한 타이밍에 먼저 걸어 생긴 차이면 서폿 차이다. 근거가 부족하면 BOTH로 하고 laneDetail에 무엇을 확신할 수 없는지 쓴다. BOTTOM이 아니면 null.
 - teamComps는 양 팀 조합의 이 판 기록이다: champions(탑·정글·미드·원딜·서폿 순), damageMix(챔피언에게 준 피해의 물리·마법·고정 비율), ccSeconds(CC 시간 합), damageAbsorbed(받은 피해 + 줄인 피해 합, 앞에서 버틴 정도). objectives는 에픽 몬스터·포탑·억제기를 어느 쪽이 언제 가져갔는지다. deaths[].lostAfter는 그 데스 뒤 1분 안에 상대가 가져간 것이다.
 - compAdvantage: 챔피언 이름으로 아는 조합의 성격(이니시와 받아치기, 앞라인, 포킹, 스플릿, 원딜 보호, 강해지는 시점)과 teamComps 기록을 함께 보고 어느 조합이 유리했는지 정한다. 한쪽 딜이 물리나 마법에 크게 쏠렸는지도 본다. compDetail에는 그 차이가 이 판에서 실제로 드러났는지 쓴다: 예를 들어 후반 조합이 경기 시간(durationMin)이 짧아 힘을 못 썼는지, 이니시 조합이 한타·오브젝트(objectives)를 가져갔는지. 조합만으로 승패를 설명하지 않는다. 근거가 약하면 unclear, 비슷하면 even.
