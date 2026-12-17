@@ -41,6 +41,13 @@ const MIGRATIONS = [
     created_at   INTEGER NOT NULL
   );
   `,
+  `
+  CREATE TABLE item_catalogs (
+    patch       TEXT PRIMARY KEY,  -- "16.24"
+    items_json  TEXT NOT NULL,     -- 아이템 ID → { name, legendary }
+    fetched_at  INTEGER NOT NULL
+  );
+  `,
 ];
 
 export function openDatabase(path: string): DatabaseSync {

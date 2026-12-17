@@ -1,6 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { Coaching } from "@/lib/coach/coach";
 import type { WeeklyReport } from "@/lib/coach/weekly-report";
+import { toCatalog, type ItemCatalog, type ItemInfo } from "@/lib/riot/items";
 import type { MatchDto, RiotAccount, TimelineDto } from "@/lib/riot/types";
 
 const riotIdKey = (gameName: string, tagLine: string) =>
@@ -115,4 +116,24 @@ export function saveWeeklyReport(db: DatabaseSync, weekStart: number, stored: St
     `INSERT OR REPLACE INTO weekly_reports (week_start, match_ids, model, report_json, created_at)
      VALUES (?, ?, ?, ?, ?)`,
   ).run(weekStart, JSON.stringify(stored.matchIds), stored.model, JSON.stringify(stored.report), stored.createdAt);
+}
+
+export function getItemCatalog(db: DatabaseSync, patch: string): ItemCatalog | undefined {
+  const row = db.prepare("SELECT items_json FROM item_catalogs WHERE patch = ?").get(patch) as
+    | { items_json: string }
+    | undefined;
+  return row && toCatalog(JSON.parse(row.items_json));
+}
+
+export function saveItemCatalog(
+  db: DatabaseSync,
+  patch: string,
+  items: Record<string, ItemInfo>,
+  now = Date.now(),
+): void {
+  db.prepare("INSERT OR REPLACE INTO item_catalogs (patch, items_json, fetched_at) VALUES (?, ?, ?)").run(
+    patch,
+    JSON.stringify(items),
+    now,
+  );
 }

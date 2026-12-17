@@ -1,0 +1,65 @@
+import { describe, expect, it } from "vitest";
+import { openDatabase } from "@/lib/db/database";
+import { getItemCatalog, saveItemCatalog } from "@/lib/db/repository";
+import { ensureItemCatalog } from "@/lib/item-catalog";
+import { fetchItemCatalog, parseItemCatalog, patchOf } from "@/lib/riot/items";
+import ddragonItems from "../fixtures/ddragon/item.json";
+
+/** Data Dragon 대신 응답하는 가짜 fetch. 받은 주소를 기록한다. */
+function fakeDdragon(versions = ["16.25.1", "16.24.1", "16.23.1"]) {
+  const urls: string[] = [];
+  const fetchFn = (async (url: string) => {
+    urls.push(url);
+    const body = url.endsWith("versions.json") ? versions : ddragonItems;
+    return new Response(JSON.stringify(body));
+  }) as typeof fetch;
+  return { fetchFn, urls };
+}
+
+describe("아이템 정보", () => {
+  it("게임 버전에서 패치를 뽑는다", () => {
+    expect(patchOf("16.24.846.9498")).toBe("16.24");
+  });
+
+  it("완성 코어 아이템만 legendary", () => {
+    const items = parseItemCatalog(ddragonItems);
+    const legendary = Object.entries(items)
+      .filter(([, i]) => i.legendary)
+      .map(([id]) => id);
+    // 도란·단검(하위 템)·신발·오른 강화·칼바람 전용은 아니다
+    expect(legendary.sort()).toEqual(["3031", "3190", "6672"]);
+    expect(items["6672"]).toEqual({ name: "크라켄 학살자", legendary: true });
+  });
+
+  it("패치에 맞는 Data Dragon 버전을 고르고, 없으면 최신", async () => {
+    const a = fakeDdragon();
+    await fetchItemCatalog("16.24", a.fetchFn);
+    expect(a.urls[1]).toBe("https://ddragon.leagueoflegends.com/cdn/16.24.1/data/ko_KR/item.json");
+    const b = fakeDdragon();
+    await fetchItemCatalog("17.1", b.fetchFn);
+    expect(b.urls[1]).toContain("/cdn/16.25.1/");
+  });
+
+  it("DB에 없을 때만 한 번 받아 저장한다", async () => {
+    const db = openDatabase(":memory:");
+    const { fetchFn, urls } = fakeDdragon();
+    expect(await ensureItemCatalog(db, "16.24", fetchFn)).toBe(true);
+    expect(await ensureItemCatalog(db, "16.24", fetchFn)).toBe(true);
+    expect(urls).toHaveLength(2); // versions.json + item.json, 두 번째는 DB에서
+    expect(getItemCatalog(db, "16.24")?.get(6672)).toEqual({ name: "크라켄 학살자", legendary: true });
+    expect(getItemCatalog(db, "16.23")).toBeUndefined();
+  });
+
+  it("받지 못하면 false (화면은 아이템 없이 보여 준다)", async () => {
+    const db = openDatabase(":memory:");
+    const failing = (async () => new Response("", { status: 503 })) as unknown as typeof fetch;
+    expect(await ensureItemCatalog(db, "16.24", failing)).toBe(false);
+    expect(getItemCatalog(db, "16.24")).toBeUndefined();
+  });
+
+  it("저장한 정보를 그대로 읽는다", () => {
+    const db = openDatabase(":memory:");
+    saveItemCatalog(db, "16.24", { "3031": { name: "무한의 대검", legendary: true } });
+    expect([...getItemCatalog(db, "16.24")!]).toEqual([[3031, { name: "무한의 대검", legendary: true }]]);
+  });
+});

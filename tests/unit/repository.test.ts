@@ -18,7 +18,7 @@ describe("openDatabase", () => {
 
       const second = openDatabase(path);
       expect(hasMatch(second, "KR_1")).toBe(true);
-      expect(second.prepare("PRAGMA user_version").get()).toEqual({ user_version: 3 });
+      expect(second.prepare("PRAGMA user_version").get()).toEqual({ user_version: 4 });
       second.close();
     } finally {
       rmSync(dir, { recursive: true, force: true });

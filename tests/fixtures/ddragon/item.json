@@ -1,0 +1,12 @@
+{
+  "data": {
+    "1055": { "name": "도란의 검", "gold": { "total": 450, "purchasable": true }, "maps": { "11": true }, "tags": ["Damage", "Lane"] },
+    "1042": { "name": "단검", "into": ["3006", "6672"], "gold": { "total": 250, "purchasable": true }, "maps": { "11": true }, "tags": ["AttackSpeed"] },
+    "3006": { "name": "광전사의 군화", "into": ["3172"], "gold": { "total": 1100, "purchasable": true }, "maps": { "11": true }, "tags": ["AttackSpeed", "Boots"] },
+    "3031": { "name": "무한의 대검", "gold": { "total": 3500, "purchasable": true }, "maps": { "11": true }, "tags": ["CriticalStrike", "Damage"] },
+    "6672": { "name": "크라켄 학살자", "gold": { "total": 3000, "purchasable": true }, "maps": { "11": true }, "tags": ["Damage", "AttackSpeed"] },
+    "3190": { "name": "강철의 솔라리 펜던트", "gold": { "total": 2200, "purchasable": true }, "maps": { "11": true }, "tags": ["Health", "Active"] },
+    "7000": { "name": "오른 강화 아이템", "gold": { "total": 3000, "purchasable": false }, "maps": { "11": true }, "requiredAlly": "Ornn" },
+    "9000": { "name": "칼바람 전용", "gold": { "total": 3000, "purchasable": true }, "maps": { "11": false, "12": true } }
+  }
+}
