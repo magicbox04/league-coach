@@ -5,7 +5,7 @@ import type { CoachingInput } from "./input";
 
 export const COACH_MODEL = "claude-opus-5-5";
 
-const Point = z.object({
+export const Point = z.object({
   title: z.string().describe("한 줄 요약"),
   detail: z.string().describe("근거가 되는 숫자를 포함한 설명, 1~2문장"),
 });
@@ -47,30 +47,43 @@ export async function requestCoaching(
   client: CoachClient,
   input: CoachingInput,
 ): Promise<{ coaching: Coaching; model: string }> {
+  const { data, model } = await requestStructured(client, {
+    system: SYSTEM_PROMPT,
+    prompt: buildUserPrompt(input),
+    schema: CoachingSchema,
+  });
+  return { coaching: data, model };
+}
+
+/** 시스템 프롬프트와 입력을 보내 schema 모양의 JSON을 받는다. 코칭과 주간 리포트가 함께 쓴다. */
+export async function requestStructured<T>(
+  client: CoachClient,
+  { system, prompt, schema }: { system: string; prompt: string; schema: z.ZodType<T> },
+): Promise<{ data: T; model: string }> {
   const response = await client.beta.messages.create({
     model: COACH_MODEL,
     max_tokens: 16000,
     // 안전 분류기가 거절하면 서버가 권장 모델로 다시 시도한다.
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
-    output_config: { effort: "medium", format: betaZodOutputFormat(CoachingSchema) },
-    system: SYSTEM_PROMPT,
-    messages: [{ role: "user", content: buildUserPrompt(input) }],
+    output_config: { effort: "medium", format: betaZodOutputFormat(schema) },
+    system,
+    messages: [{ role: "user", content: prompt }],
   });
 
   if (response.stop_reason === "refusal") {
-    throw new CoachingError("Claude가 이 경기 코칭 요청에 답하지 않았습니다.");
+    throw new CoachingError("Claude가 이 요청에 답하지 않았습니다.");
   }
   if (response.stop_reason === "max_tokens") {
-    throw new CoachingError("코칭 응답이 너무 길어 중간에 끊겼습니다.");
+    throw new CoachingError("AI 응답이 너무 길어 중간에 끊겼습니다.");
   }
   // stop_reason을 먼저 확인해야 하므로 parse() 대신 create() 뒤에 직접 검증한다.
   const text = response.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
-  const parsed = CoachingSchema.safeParse(safeJson(text));
+  const parsed = schema.safeParse(safeJson(text));
   if (!parsed.success) {
-    throw new CoachingError("코칭 응답 형식이 올바르지 않습니다.");
+    throw new CoachingError("AI 응답 형식이 올바르지 않습니다.");
   }
-  return { coaching: parsed.data, model: response.model };
+  return { data: parsed.data, model: response.model };
 }
 
 function safeJson(text: string): unknown {
