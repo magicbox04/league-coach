@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ConfigError, databasePath, loadAnthropicKey, loadRiotConfig, loadRiotId } from "@/lib/config";
+import { coachModel, ConfigError, databasePath, loadAnthropicKey, loadRiotConfig, loadRiotId } from "@/lib/config";
 
 const full = {
   RIOT_API_KEY: " RGAPI-test-key-not-real ",
@@ -49,6 +49,13 @@ describe("loadAnthropicKey", () => {
   it("키를 돌려주고, 비어 있으면 변수 이름만 알려 준다", () => {
     expect(loadAnthropicKey({ ANTHROPIC_API_KEY: " sk-ant-test-not-real " })).toBe("sk-ant-test-not-real");
     expect(() => loadAnthropicKey({ ANTHROPIC_API_KEY: "" })).toThrow("ANTHROPIC_API_KEY");
+  });
+});
+
+describe("coachModel", () => {
+  it("COACH_MODEL이 있으면 그 모델, 없으면 기본 모델", () => {
+    expect(coachModel("claude-sonnet-5-5", {})).toBe("claude-sonnet-5-5");
+    expect(coachModel("claude-sonnet-5-5", { COACH_MODEL: " claude-haiku-5-5 " })).toBe("claude-haiku-5-5");
   });
 });
 

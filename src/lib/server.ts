@@ -1,6 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import Anthropic from "@anthropic-ai/sdk";
-import { databasePath, type RiotConfig } from "./config";
+import { DEFAULT_COACH_MODEL, type CoachClient } from "./coach/coach";
+import { coachModel, databasePath, loadAnthropicKey, type RiotConfig } from "./config";
 import { openDatabase } from "./db/database";
 import { RiotClient } from "./riot/client";
 
@@ -21,7 +22,8 @@ export function getRiotClient(config: RiotConfig): RiotClient {
   return shared.lolCoachRiot;
 }
 
-export function getAnthropic(apiKey: string): Anthropic {
-  shared.lolCoachAnthropic ??= new Anthropic({ apiKey });
-  return shared.lolCoachAnthropic;
+/** .env의 ANTHROPIC_API_KEY와 COACH_MODEL(기본 Sonnet 5.5)로 코칭 클라이언트를 만든다. */
+export function getCoachClient(): CoachClient {
+  shared.lolCoachAnthropic ??= new Anthropic({ apiKey: loadAnthropicKey() });
+  return { anthropic: shared.lolCoachAnthropic, model: coachModel(DEFAULT_COACH_MODEL) };
 }

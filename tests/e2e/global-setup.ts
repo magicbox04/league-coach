@@ -33,10 +33,10 @@ export default function globalSetup() {
   win2.match.info.participants[7].championName = "Zed";
 
   for (const { match, timeline } of [win1, loss, win2]) saveMatch(db, match, timeline);
-  saveCoaching(db, "KR_7000000001", sampleCoaching, "claude-opus-5-5");
+  saveCoaching(db, "KR_7000000001", sampleCoaching, "claude-sonnet-5-5");
   saveWeeklyReport(db, parseWeekKey("2025-12-01")!, {
     report: sampleWeeklyReport,
-    model: "claude-opus-5-5",
+    model: "claude-sonnet-5-5",
     createdAt: base,
     matchIds: ["KR_7000000001", "KR_7000000002"],
   });

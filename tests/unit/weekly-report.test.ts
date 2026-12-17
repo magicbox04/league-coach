@@ -23,7 +23,7 @@ function setup(ids: string[]) {
 describe("buildWeeklyInput", () => {
   it("주 평균과 판별 한 줄 요약, 그 판의 코칭 제안을 담는다", () => {
     const { db, week } = setup(["KR_1", "KR_2"]);
-    saveCoaching(db, "KR_1", sampleCoaching, "claude-opus-5-5");
+    saveCoaching(db, "KR_1", sampleCoaching, "claude-sonnet-5-5");
     const input = buildWeeklyInput(db, week);
 
     expect(input).toMatchObject({
@@ -50,7 +50,7 @@ describe("getOrCreateWeeklyReport", () => {
 
     expect(result).toEqual({
       report: sampleWeeklyReport,
-      model: "claude-opus-5-5",
+      model: "claude-sonnet-5-5",
       createdAt: 99,
       matchIds: ["KR_2", "KR_1"],
     });

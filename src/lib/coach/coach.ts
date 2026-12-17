@@ -3,7 +3,17 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import type { CoachingInput } from "./input";
 
-export const COACH_MODEL = "claude-opus-5-5";
+/** COACH_MODEL을 따로 정하지 않았을 때 쓰는 모델 */
+export const DEFAULT_COACH_MODEL = "claude-sonnet-5-5";
+
+/** 서버 측 거절 fallback(`fallbacks: "default"`)을 받는 모델. Haiku 등 나머지에는 보내지 않는다. */
+const SERVER_FALLBACK_MODELS = new Set([
+  "claude-sonnet-5-5",
+  "claude-opus-5-5",
+  "claude-opus-5",
+  "claude-fable-5-1",
+  "claude-fable-5-2",
+]);
 
 export const Point = z.object({
   title: z.string().describe("한 줄 요약"),
@@ -40,7 +50,11 @@ export function buildUserPrompt(input: CoachingInput): string {
   return `이번 판 요약 지표입니다.\n\n${JSON.stringify(input, null, 2)}`;
 }
 
-export type CoachClient = Pick<Anthropic, "beta">;
+/** Claude 클라이언트와 코칭에 쓸 모델 */
+export interface CoachClient {
+  anthropic: Pick<Anthropic, "beta">;
+  model: string;
+}
 
 /** 한 판의 요약 지표로 Claude 코칭을 받는다. */
 export async function requestCoaching(
@@ -60,12 +74,12 @@ export async function requestStructured<T>(
   client: CoachClient,
   { system, prompt, schema }: { system: string; prompt: string; schema: z.ZodType<T> },
 ): Promise<{ data: T; model: string }> {
-  const response = await client.beta.messages.create({
-    model: COACH_MODEL,
+  const fallback = SERVER_FALLBACK_MODELS.has(client.model);
+  const response = await client.anthropic.beta.messages.create({
+    model: client.model,
     max_tokens: 16000,
-    // 안전 분류기가 거절하면 서버가 권장 모델로 다시 시도한다.
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
+    // 안전 분류기가 거절하면 서버가 권장 모델로 다시 시도한다 (지원하는 모델만).
+    ...(fallback ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
     output_config: { effort: "medium", format: betaZodOutputFormat(schema) },
     system,
     messages: [{ role: "user", content: prompt }],

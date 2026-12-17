@@ -13,20 +13,21 @@ function setup() {
   saveMatch(db, match, timeline);
   const metrics = computeMatchMetrics(match, timeline, "test-puuid-me");
   let calls = 0;
-  const client = {
+  const anthropic = {
     beta: {
       messages: {
         create: async () => {
           calls++;
           return {
-            model: "claude-opus-5-5",
+            model: "claude-sonnet-5-5",
             stop_reason: "end_turn",
             content: [{ type: "text", text: JSON.stringify(sampleCoaching) }],
           };
         },
       },
     },
-  } as unknown as CoachClient;
+  } as unknown as CoachClient["anthropic"];
+  const client: CoachClient = { anthropic, model: "claude-sonnet-5-5" };
   return { db, metrics, client, calls: () => calls };
 }
 
@@ -34,7 +35,7 @@ describe("getOrCreateCoaching", () => {
   it("처음에는 Claude에 요청하고 결과를 DB에 저장한다", async () => {
     const { db, metrics, client, calls } = setup();
     const result = await getOrCreateCoaching(db, client, metrics, { now: () => 1234 });
-    expect(result).toEqual({ coaching: sampleCoaching, model: "claude-opus-5-5", createdAt: 1234 });
+    expect(result).toEqual({ coaching: sampleCoaching, model: "claude-sonnet-5-5", createdAt: 1234 });
     expect(calls()).toBe(1);
     expect(getCoaching(db, metrics.matchId)).toEqual(result);
   });
@@ -59,7 +60,8 @@ describe("getOrCreateCoaching", () => {
   it("실패하면 저장하지 않고, 다음 요청에서 다시 시도한다", async () => {
     const { db, metrics, client } = setup();
     const failing = { beta: { messages: { create: async () => Promise.reject(new Error("네트워크")) } } };
-    await expect(getOrCreateCoaching(db, failing as unknown as CoachClient, metrics)).rejects.toThrow("네트워크");
+    const failingClient: CoachClient = { anthropic: failing as unknown as CoachClient["anthropic"], model: "claude-sonnet-5-5" };
+    await expect(getOrCreateCoaching(db, failingClient, metrics)).rejects.toThrow("네트워크");
     expect(getCoaching(db, metrics.matchId)).toBeUndefined();
     await expect(getOrCreateCoaching(db, client, metrics)).resolves.toMatchObject({ coaching: sampleCoaching });
   });

@@ -1,8 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { CoachingError } from "@/lib/coach/coach";
 import { getOrCreateWeeklyReport } from "@/lib/coach/weekly-report";
-import { ConfigError, loadAnthropicKey, loadRiotId } from "@/lib/config";
-import { getAnthropic, getDb } from "@/lib/server";
+import { ConfigError, loadRiotId } from "@/lib/config";
+import { getCoachClient, getDb } from "@/lib/server";
 import { loadWeeklyData } from "@/lib/weekly-data";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +16,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ we
     if (!data) {
       return Response.json({ error: "주를 찾을 수 없습니다." }, { status: 404 });
     }
-    const result = await getOrCreateWeeklyReport(db, getAnthropic(loadAnthropicKey()), data.week);
+    const result = await getOrCreateWeeklyReport(db, getCoachClient(), data.week);
     return Response.json(result);
   } catch (error) {
     if (error instanceof ConfigError) {

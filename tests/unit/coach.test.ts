@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COACH_MODEL, CoachingError, requestCoaching, SYSTEM_PROMPT } from "@/lib/coach/coach";
+import { CoachingError, requestCoaching, SYSTEM_PROMPT } from "@/lib/coach/coach";
 import { buildCoachingInput } from "@/lib/coach/input";
 import { computeMatchMetrics } from "@/lib/metrics";
 import { sampleCoaching } from "../fixtures/coaching";
@@ -14,17 +14,26 @@ describe("requestCoaching", () => {
     const { client, requests } = fakeAnthropic({ text: JSON.stringify(sampleCoaching) });
     const result = await requestCoaching(client, input);
 
-    expect(result).toEqual({ coaching: sampleCoaching, model: COACH_MODEL });
+    expect(result).toEqual({ coaching: sampleCoaching, model: "claude-sonnet-5-5" });
 
     const { headers, body } = requests[0];
     expect(body).toMatchObject({
-      model: "claude-opus-5-5",
+      model: "claude-sonnet-5-5",
       fallbacks: "default",
       system: SYSTEM_PROMPT,
       output_config: { effort: "medium", format: { type: "json_schema" } },
     });
     expect(headers.get("anthropic-beta")).toContain("server-side-fallback-2026-07-01");
     expect(body).not.toHaveProperty("thinking");
+  });
+
+  it("서버 측 fallback이 없는 모델(Haiku)에는 fallbacks를 보내지 않는다", async () => {
+    const { client, requests } = fakeAnthropic({ text: JSON.stringify(sampleCoaching) }, "claude-haiku-5-5");
+    const result = await requestCoaching(client, input);
+    expect(result.model).toBe("claude-haiku-5-5");
+    expect(requests[0].body.model).toBe("claude-haiku-5-5");
+    expect(requests[0].body).not.toHaveProperty("fallbacks");
+    expect(requests[0].headers.get("anthropic-beta") ?? "").not.toContain("server-side-fallback");
   });
 
   it("프롬프트에는 요약 지표만 들어간다", async () => {

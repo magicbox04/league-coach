@@ -1,9 +1,9 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { CoachingError } from "@/lib/coach/coach";
 import { getOrCreateCoaching } from "@/lib/coach/service";
-import { ConfigError, loadAnthropicKey, loadRiotId } from "@/lib/config";
+import { ConfigError, loadRiotId } from "@/lib/config";
 import { loadMyAverage, loadMyMatch } from "@/lib/matches";
-import { getAnthropic, getDb } from "@/lib/server";
+import { getCoachClient, getDb } from "@/lib/server";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +18,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ ma
       return Response.json({ error: "경기를 찾을 수 없습니다." }, { status: 404 });
     }
     const average = loadMyAverage(db, riotId);
-    const result = await getOrCreateCoaching(db, getAnthropic(loadAnthropicKey()), metrics, { average });
+    const result = await getOrCreateCoaching(db, getCoachClient(), metrics, { average });
     return Response.json(result);
   } catch (error) {
     if (error instanceof ConfigError) {

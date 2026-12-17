@@ -48,6 +48,11 @@ export function loadAnthropicKey(env: Env = process.env): string {
   return requireVars(env, ["ANTHROPIC_API_KEY"]).ANTHROPIC_API_KEY;
 }
 
+/** 코칭·주간 리포트에 쓸 Claude 모델. 비어 있으면 fallback 값을 쓴다. */
+export function coachModel(fallback: string, env: Env = process.env): string {
+  return env.COACH_MODEL?.trim() || fallback;
+}
+
 export function databasePath(env: Env = process.env): string {
   return env.DATABASE_PATH?.trim() || "data/lolcoach.db";
 }
