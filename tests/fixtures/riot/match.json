@@ -1,0 +1,43 @@
+{
+  "metadata": {
+    "matchId": "KR_7000000001",
+    "participants": ["test-puuid-me", "test-puuid-opp"]
+  },
+  "info": {
+    "gameCreation": 1765000000000,
+    "gameDuration": 1800,
+    "queueId": 420,
+    "participants": [
+      {
+        "puuid": "test-puuid-me",
+        "participantId": 1,
+        "teamId": 100,
+        "championName": "Ahri",
+        "teamPosition": "MIDDLE",
+        "win": true,
+        "kills": 7,
+        "deaths": 2,
+        "assists": 9,
+        "totalMinionsKilled": 210,
+        "neutralMinionsKilled": 12,
+        "goldEarned": 13200,
+        "visionScore": 24
+      },
+      {
+        "puuid": "test-puuid-opp",
+        "participantId": 6,
+        "teamId": 200,
+        "championName": "Syndra",
+        "teamPosition": "MIDDLE",
+        "win": false,
+        "kills": 3,
+        "deaths": 6,
+        "assists": 4,
+        "totalMinionsKilled": 190,
+        "neutralMinionsKilled": 0,
+        "goldEarned": 10100,
+        "visionScore": 18
+      }
+    ]
+  }
+}

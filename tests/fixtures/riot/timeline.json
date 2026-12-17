@@ -1,0 +1,29 @@
+{
+  "metadata": {
+    "matchId": "KR_7000000001",
+    "participants": ["test-puuid-me", "test-puuid-opp"]
+  },
+  "info": {
+    "frameInterval": 60000,
+    "frames": [
+      {
+        "timestamp": 0,
+        "participantFrames": {
+          "1": { "participantId": 1, "totalGold": 500, "xp": 0, "minionsKilled": 0, "jungleMinionsKilled": 0, "position": { "x": 554, "y": 581 } },
+          "6": { "participantId": 6, "totalGold": 500, "xp": 0, "minionsKilled": 0, "jungleMinionsKilled": 0, "position": { "x": 14340, "y": 14390 } }
+        },
+        "events": []
+      },
+      {
+        "timestamp": 60000,
+        "participantFrames": {
+          "1": { "participantId": 1, "totalGold": 820, "xp": 280, "minionsKilled": 4, "jungleMinionsKilled": 0, "position": { "x": 6500, "y": 6600 } },
+          "6": { "participantId": 6, "totalGold": 780, "xp": 260, "minionsKilled": 3, "jungleMinionsKilled": 0, "position": { "x": 8200, "y": 8300 } }
+        },
+        "events": [
+          { "type": "CHAMPION_KILL", "timestamp": 55000, "killerId": 1, "victimId": 6, "position": { "x": 7400, "y": 7400 } }
+        ]
+      }
+    ]
+  }
+}
