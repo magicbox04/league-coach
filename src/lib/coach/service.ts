@@ -1,6 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import { getCoaching, saveCoaching, type StoredCoaching } from "@/lib/db/repository";
 import type { MatchMetrics } from "@/lib/metrics";
+import type { AggregateStats } from "@/lib/metrics/aggregate";
 import { requestCoaching, type CoachClient } from "./coach";
 import { buildCoachingInput } from "./input";
 
@@ -12,7 +13,7 @@ export function getOrCreateCoaching(
   db: DatabaseSync,
   client: CoachClient,
   metrics: MatchMetrics,
-  now = () => Date.now(),
+  { average, now = () => Date.now() }: { average?: AggregateStats; now?: () => number } = {},
 ): Promise<StoredCoaching> {
   const cached = getCoaching(db, metrics.matchId);
   if (cached) return Promise.resolve(cached);
@@ -20,7 +21,7 @@ export function getOrCreateCoaching(
   const inFlight = pending.get(metrics.matchId);
   if (inFlight) return inFlight;
 
-  const request = requestCoaching(client, buildCoachingInput(metrics))
+  const request = requestCoaching(client, buildCoachingInput(metrics, average))
     .then(({ coaching, model }) => {
       const createdAt = now();
       saveCoaching(db, metrics.matchId, coaching, model, createdAt);

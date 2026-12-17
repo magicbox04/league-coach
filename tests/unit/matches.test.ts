@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { openDatabase } from "@/lib/db/database";
 import { saveAccount, saveMatch } from "@/lib/db/repository";
-import { loadMyMatch, loadMyMatches } from "@/lib/matches";
+import { loadMyAverage, loadMyMatch, loadMyMatches } from "@/lib/matches";
 import account from "../fixtures/riot/account.json";
 import { makeMatch } from "../fixtures/make-match";
 
@@ -35,5 +35,21 @@ describe("loadMyMatch", () => {
     saveAccount(db, account);
     expect(loadMyMatch(db, riotId, "KR_1")?.opponentChampion).toBe("Syndra");
     expect(loadMyMatch(db, riotId, "KR_404")).toBeUndefined();
+  });
+});
+
+describe("loadMyAverage", () => {
+  it("3판 미만이면 평균을 내지 않는다", () => {
+    const db = openDatabase(":memory:");
+    saveAccount(db, account);
+    for (const id of ["KR_1", "KR_2"]) {
+      const { match, timeline } = makeMatch(id);
+      saveMatch(db, match, timeline);
+    }
+    expect(loadMyAverage(db, riotId)).toBeUndefined();
+
+    const { match, timeline } = makeMatch("KR_3");
+    saveMatch(db, match, timeline);
+    expect(loadMyAverage(db, riotId)).toMatchObject({ games: 3, kda: 5.5 });
   });
 });

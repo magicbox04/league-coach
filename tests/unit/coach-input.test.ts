@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildCoachingInput } from "@/lib/coach/input";
 import { computeMatchMetrics } from "@/lib/metrics";
+import { aggregate } from "@/lib/metrics/aggregate";
 import { makeMatch } from "../fixtures/make-match";
 
 describe("buildCoachingInput", () => {
@@ -40,5 +41,24 @@ describe("buildCoachingInput", () => {
     expect(text).not.toContain("puuid");
     expect(text).not.toContain("participantFrames");
     expect(text.length).toBeLessThan(1500);
+  });
+
+  it("평균이 없으면 myRecentAverage는 null", () => {
+    expect(input.myRecentAverage).toBeNull();
+  });
+
+  it("최근 평균을 반올림해 넣는다", () => {
+    const metrics = computeMatchMetrics(match, timeline, "test-puuid-me");
+    const withAverage = buildCoachingInput(metrics, aggregate([metrics, { ...metrics, win: false, deaths: 5 }]));
+    expect(withAverage.myRecentAverage).toEqual({
+      games: 2,
+      winRate: 0.5,
+      kda: 3.14, // (10+12)/7
+      deaths: 3.5,
+      csPerMin: 8.4,
+      visionPerMin: 1,
+      csDiffAt10: 10,
+      goldDiffAt10: 500,
+    });
   });
 });

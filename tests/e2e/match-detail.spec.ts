@@ -2,6 +2,8 @@ import { expect, test } from "@playwright/test";
 
 test.describe("경기 상세", () => {
   test("목록에서 들어가 라인전·골드 리드·데스를 본다", async ({ page }) => {
+    const laneRow = (label: string) =>
+      page.locator(".lane-table tr").filter({ has: page.locator("th", { hasText: new RegExp(`^${label}$`) }) });
     await page.goto("/");
     await page.locator("tbody tr").first().getByRole("link", { name: "Ahri" }).click();
 
@@ -12,12 +14,16 @@ test.describe("경기 상세", () => {
     await expect(summary).toContainText("5 / 2 / 6");
     await expect(summary).toContainText("KDA 5.50");
     await expect(summary).toContainText("분당 8.4");
+    // 최근 3판 평균 KDA: (5+1+5 + 6+2+6) / (2+6+2) = 2.5
+    await expect(summary).toContainText("내 평균 2.50 (+3.00)");
+    await expect(page.getByText("평균은 최근 3판 기준입니다")).toBeVisible();
+    await expect(laneRow("내 평균 10분")).toContainText("+10.0");
 
-    const at10 = page.locator(".lane-table tr", { hasText: "10분" });
+    const at10 = laneRow("10분");
     await expect(at10).toContainText("+10");
     await expect(at10).toContainText("+500");
     await expect(at10).toContainText("+300");
-    await expect(page.locator(".lane-table tr", { hasText: "15분" })).toContainText("+750");
+    await expect(laneRow("15분")).toContainText("+750");
 
     await expect(page.getByLabel("골드 리드 그래프").locator(".recharts-line")).toHaveCount(2);
 

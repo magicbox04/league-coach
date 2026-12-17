@@ -33,7 +33,7 @@ function setup() {
 describe("getOrCreateCoaching", () => {
   it("처음에는 Claude에 요청하고 결과를 DB에 저장한다", async () => {
     const { db, metrics, client, calls } = setup();
-    const result = await getOrCreateCoaching(db, client, metrics, () => 1234);
+    const result = await getOrCreateCoaching(db, client, metrics, { now: () => 1234 });
     expect(result).toEqual({ coaching: sampleCoaching, model: "claude-opus-5-5", createdAt: 1234 });
     expect(calls()).toBe(1);
     expect(getCoaching(db, metrics.matchId)).toEqual(result);

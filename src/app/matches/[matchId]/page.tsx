@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { loadRiotId } from "@/lib/config";
 import { getCoaching } from "@/lib/db/repository";
 import { minutesToClock, positionName, queueName, shortDateTime, signed } from "@/lib/format";
-import { loadMyMatch } from "@/lib/matches";
+import { loadMyAverage, loadMyMatch } from "@/lib/matches";
 import type { LaneDiff } from "@/lib/metrics";
 import { getDb } from "@/lib/server";
 import { CoachButton } from "./coach-button";
@@ -16,9 +16,11 @@ export const dynamic = "force-dynamic";
 export default async function MatchPage({ params }: { params: Promise<{ matchId: string }> }) {
   const { matchId } = await params;
   const db = getDb();
-  const m = loadMyMatch(db, loadRiotId(), matchId);
+  const riotId = loadRiotId();
+  const m = loadMyMatch(db, riotId, matchId);
   if (!m) notFound();
   const coaching = getCoaching(db, matchId);
+  const avg = loadMyAverage(db, riotId);
 
   return (
     <main className="container">
@@ -38,10 +40,26 @@ export default async function MatchPage({ params }: { params: Promise<{ matchId:
       </header>
 
       <section className="stats" aria-label="요약">
-        <Stat label="K / D / A" value={`${m.kills} / ${m.deaths} / ${m.assists}`} sub={`KDA ${m.kda.toFixed(2)}`} />
-        <Stat label="CS" value={String(m.cs)} sub={`분당 ${m.csPerMin.toFixed(1)}`} />
-        <Stat label="시야 점수" value={String(m.visionScore)} sub={`분당 ${m.visionPerMin.toFixed(2)}`} />
+        <Stat
+          label="K / D / A"
+          value={`${m.kills} / ${m.deaths} / ${m.assists}`}
+          sub={`KDA ${m.kda.toFixed(2)}`}
+          compare={avg && { average: avg.kda, value: m.kda, digits: 2 }}
+        />
+        <Stat
+          label="CS"
+          value={String(m.cs)}
+          sub={`분당 ${m.csPerMin.toFixed(1)}`}
+          compare={avg && { average: avg.csPerMin, value: m.csPerMin, digits: 1 }}
+        />
+        <Stat
+          label="시야 점수"
+          value={String(m.visionScore)}
+          sub={`분당 ${m.visionPerMin.toFixed(2)}`}
+          compare={avg && { average: avg.visionPerMin, value: m.visionPerMin, digits: 2 }}
+        />
       </section>
+      {avg && <p className="muted small">평균은 최근 {avg.games}판 기준입니다 (이 판 포함).</p>}
 
       <section>
         <h2>AI 코칭</h2>
@@ -63,6 +81,14 @@ export default async function MatchPage({ params }: { params: Promise<{ matchId:
             <tbody>
               <LaneRow label="10분" diff={m.laneAt10} />
               <LaneRow label="15분" diff={m.laneAt15} />
+              {avg && avg.csDiff10 !== null && avg.goldDiff10 !== null && (
+                <tr className="muted">
+                  <th>내 평균 10분</th>
+                  <td>{signed(avg.csDiff10, 1)}</td>
+                  <td>{signed(avg.goldDiff10)}</td>
+                  <td>-</td>
+                </tr>
+              )}
             </tbody>
           </table>
         ) : (
@@ -100,12 +126,25 @@ export default async function MatchPage({ params }: { params: Promise<{ matchId:
   );
 }
 
-function Stat({ label, value, sub }: { label: string; value: string; sub: string }) {
+interface Compare {
+  value: number;
+  average: number;
+  digits: number;
+}
+
+function Stat({ label, value, sub, compare }: { label: string; value: string; sub: string; compare?: Compare }) {
+  const diff = compare && compare.value - compare.average;
   return (
     <div className="stat">
       <div className="muted small">{label}</div>
       <div className="stat-value">{value}</div>
       <div className="muted small">{sub}</div>
+      {compare && diff !== undefined && (
+        <div className="small">
+          <span className="muted">내 평균 {compare.average.toFixed(compare.digits)} </span>
+          <span className={diff > 0 ? "plus" : diff < 0 ? "minus" : "muted"}>({signed(diff, compare.digits)})</span>
+        </div>
+      )}
     </div>
   );
 }
