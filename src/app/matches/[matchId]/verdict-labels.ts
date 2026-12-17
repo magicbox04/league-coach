@@ -19,6 +19,13 @@ export function laneLabel(lane: Verdict["decisiveLane"], botGap: Verdict["botLan
   return lane === "BOTTOM" && botGap ? `${LANE_NAMES.BOTTOM} (${BOT_GAP_NAMES[botGap]})` : LANE_NAMES[lane];
 }
 
+export const COMP_NAMES: Record<Verdict["compAdvantage"], string> = {
+  ally: "우리 조합이 유리",
+  enemy: "상대 조합이 유리",
+  even: "조합 차이 없음",
+  unclear: "판단하기 어려움",
+};
+
 export function impactLabel(impact: Verdict["impact"], win: boolean): string {
   switch (impact) {
     case "me":

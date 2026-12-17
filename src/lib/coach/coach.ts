@@ -34,6 +34,10 @@ export const VerdictSchema = z.object({
     .nullable()
     .describe("decisiveLane이 BOTTOM일 때만: 원딜 차이(ADC), 서폿 차이(SUPPORT), 둘 다(BOTH). 아니면 null"),
   laneDetail: z.string().describe("그 라인 차이의 근거, 숫자를 들어 1~2문장"),
+  compAdvantage: z
+    .enum(["ally", "enemy", "even", "unclear"])
+    .describe("조합이 어느 쪽에 유리했나: ally(우리), enemy(상대), even(비슷함), unclear(판단 어려움)"),
+  compDetail: z.string().describe("조합 판단 근거와, 그 차이가 이 판 승패에 실제로 영향을 줬는지 1~3문장"),
 });
 
 export type Verdict = z.infer<typeof VerdictSchema>;
@@ -48,7 +52,7 @@ export const CoachingSchema = z.object({
 });
 
 /** 프롬프트나 응답 형식을 바꾸면 올린다. 예전 버전 코칭은 다시 분석할 수 있다 */
-export const COACHING_PROMPT_VERSION = 2;
+export const COACHING_PROMPT_VERSION = 3;
 
 export type Coaching = z.infer<typeof CoachingSchema>;
 
@@ -79,6 +83,8 @@ verdict는 이렇게 판정한다.
 - decisiveLane: 차이가 가장 크게 벌어져 승부에 영향을 준 포지션. 라인전만이 아니라 경기 끝까지의 흐름으로 본다. 원딜과 서폿은 함께 BOTTOM으로 본다.
 - botLane은 라인전(untilMin분까지) 바텀 듀오의 사실 기록이다 (ally 우리, enemy 상대). deaths[].firstDown은 그 싸움(30초 안에 이어진 데스)에서 먼저 죽은 쪽(ADC/SUPPORT)이고, 정글·미드·탑이 끼면 GANK다. 먼저 죽었다고 그쪽 책임이라는 뜻은 아니다. deaths[].levels와 deaths[].coreItems는 그때 이 팀 원딜·서폿과 상대 원딜·서폿의 레벨과 완성해 둔 코어 아이템이다. csDiffWhileSupportDown은 원딜 CS 차이 중 서폿이 먼저 죽은 뒤 2분 동안 벌어진 몫이다.
 - botLaneGap: decisiveLane이 BOTTOM일 때만 원딜 차이인지 서폿 차이인지 정한다. 숫자만으로 단정하지 말고 맥락을 함께 본다: 양 팀 바텀 조합과 상성(예: 사거리가 길거나 라인 클리어가 빠른 상대 원딜이면 CS를 이기기 어렵다), 싸움이 난 시점의 레벨 차이(deaths[].levels, 상대만 6레벨 같은 강해지는 타이밍), 아이템 차이(deaths[].coreItems, 상대가 1코어를 막 완성한 타이밍). 원딜이 밀렸어도 서폿이 불리한 타이밍에 먼저 걸어 생긴 차이면 서폿 차이다. 근거가 부족하면 BOTH로 하고 laneDetail에 무엇을 확신할 수 없는지 쓴다. BOTTOM이 아니면 null.
+- teamComps는 양 팀 조합의 이 판 기록이다: champions(탑·정글·미드·원딜·서폿 순), damageMix(챔피언에게 준 피해의 물리·마법·고정 비율), ccSeconds(CC 시간 합), damageAbsorbed(받은 피해 + 줄인 피해 합, 앞에서 버틴 정도). objectives는 에픽 몬스터·포탑·억제기를 어느 쪽이 언제 가져갔는지다. deaths[].lostAfter는 그 데스 뒤 1분 안에 상대가 가져간 것이다.
+- compAdvantage: 챔피언 이름으로 아는 조합의 성격(이니시와 받아치기, 앞라인, 포킹, 스플릿, 원딜 보호, 강해지는 시점)과 teamComps 기록을 함께 보고 어느 조합이 유리했는지 정한다. 한쪽 딜이 물리나 마법에 크게 쏠렸는지도 본다. compDetail에는 그 차이가 이 판에서 실제로 드러났는지 쓴다: 예를 들어 후반 조합이 경기 시간(durationMin)이 짧아 힘을 못 썼는지, 이니시 조합이 한타·오브젝트(objectives)를 가져갔는지. 조합만으로 승패를 설명하지 않는다. 근거가 약하면 unclear, 비슷하면 even.
 - 잘한 점과 못한 점은 각각 1~3개. 항목마다 근거가 되는 숫자를 든다.
 - 다음 판에 신경 쓸 것은 딱 1가지. 다음 판에서 바로 해 볼 수 있는 구체적인 행동으로 쓴다.
 - 잘한 점·못한 점·다음 판에 신경 쓸 것은 승패보다 내 플레이에 초점을 둔다. 이긴 판에도 고칠 점이, 진 판에도 잘한 점이 있을 수 있다. 내 플레이에 초점을 두는 것과 판정(impact)에서 나를 탓하는 것은 다르다.

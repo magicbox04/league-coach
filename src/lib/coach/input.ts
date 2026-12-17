@@ -1,5 +1,13 @@
 import { minutesToClock, positionName, queueName } from "@/lib/format";
-import type { BotLaneAnalysis, GoldPoint, LaneDiff, MatchMetrics, PlayerLine, RoleMatchup } from "@/lib/metrics";
+import type {
+  BotLaneAnalysis,
+  GoldPoint,
+  LaneDiff,
+  MatchMetrics,
+  PlayerLine,
+  RoleMatchup,
+  TeamComp,
+} from "@/lib/metrics";
 import type { DuoReport } from "@/lib/metrics/bot-lane";
 import type { AggregateStats } from "@/lib/metrics/aggregate";
 import { mapZone } from "@/lib/metrics/zone";
@@ -28,6 +36,17 @@ const player = (p: PlayerLine) => ({
   wardsKilled: p.wardsKilled,
   controlWards: p.controlWards,
   coreItems: p.coreItems.map((i) => (i.minute === null ? i.name : `${i.name} (${i.minute}분)`)),
+});
+
+const comp = (c: TeamComp) => ({
+  champions: c.champions,
+  damageMix: {
+    physical: round(c.damageMix.physical, 2),
+    magic: round(c.damageMix.magic, 2),
+    true: round(c.damageMix.true, 2),
+  },
+  ccSeconds: c.ccSeconds,
+  damageAbsorbed: c.damageAbsorbed,
 });
 
 /** 포지션별 우리 팀 대 상대 팀. 차이는 (우리 - 상대) */
@@ -97,7 +116,14 @@ export function buildCoachingInput(m: MatchMetrics, average?: AggregateStats) {
       killer: d.killerChampion ?? "포탑·미니언 등",
       assists: d.assistChampions,
       zone: d.position ? mapZone(d.position, m.teamId) : null,
+      lostAfter: d.lostAfter,
     })),
+    objectives: m.objectives.map((o) => ({
+      time: minutesToClock(o.timestamp / 60_000),
+      takenBy: o.takenBy === "ally" ? "우리" : "상대",
+      name: o.name,
+    })),
+    teamComps: { ally: comp(m.comps.ally), enemy: comp(m.comps.enemy) },
     teamComparison: teamComparison(m.roles),
     botLaneGoldDiff: botLaneGoldDiff(m.roles),
     botLane: botLane(m.botLane),

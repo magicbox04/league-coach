@@ -29,11 +29,23 @@ describe("buildCoachingInput", () => {
     expect(input.goldLead[1]).toEqual({ minute: 10, team: 500, lane: 500 });
   });
 
-  it("데스는 시각·가해자·구역으로", () => {
+  it("데스는 시각·가해자·구역과 데스 뒤 잃은 것으로", () => {
     expect(input.deaths).toEqual([
-      { time: "8:30", killer: "Syndra", assists: ["LeeSin"], zone: "미드 라인" },
-      { time: "21:00", killer: "Caitlyn", assists: [], zone: "강" },
+      { time: "8:30", killer: "Syndra", assists: ["LeeSin"], zone: "미드 라인", lostAfter: [] },
+      { time: "21:00", killer: "Caitlyn", assists: [], zone: "강", lostAfter: [] },
     ]);
+  });
+
+  it("양 팀 조합 기록을 반올림해 넣는다", () => {
+    // 픽스처 우리 팀 딜: 물리 25500 · 마법 28500 · 고정 6000
+    expect(input.teamComps.ally).toEqual({
+      champions: ["Garen", "Vi", "Ahri", "Jinx", "Lulu"],
+      damageMix: { physical: 0.42, magic: 0.47, true: 0.1 }, // 0.425·0.475는 부동소수점이라 내림
+      ccSeconds: 80,
+      damageAbsorbed: 137000,
+    });
+    expect(input.teamComps.enemy.champions).toEqual(["Darius", "LeeSin", "Syndra", "Caitlyn", "Thresh"]);
+    expect(input.objectives).toEqual([]);
   });
 
   it("원본 타임라인 프레임이나 puuid는 들어가지 않는다", () => {

@@ -32,6 +32,13 @@ test.describe("경기 상세", () => {
     await expect(gaps).toContainText("크게 앞선 라인 없음");
     await expect(gaps).toContainText("미드 +1250");
 
+    const comp = page.getByRole("table", { name: "조합" }).locator("tbody tr");
+    await expect(comp.nth(0)).toContainText("Garen · Vi · Ahri · Jinx · Lulu");
+    await expect(comp.nth(0)).toContainText("43% · 48% · 10%");
+    await expect(comp.nth(0)).toContainText("80초");
+    await expect(comp.nth(1)).toContainText("Darius · LeeSin · Syndra · Caitlyn · Thresh");
+    await expect(comp.nth(1)).toContainText("151,500");
+
     const roles = page.getByRole("table", { name: "포지션별 비교" });
     await expect(roles.locator("tbody tr")).toHaveCount(5);
     const mid = roles.locator("tr.me");

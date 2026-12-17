@@ -11,6 +11,7 @@ import { laneGaps } from "@/lib/metrics/lane-gaps";
 import { getDb } from "@/lib/server";
 import { AiRequestButton } from "../../ai-request-button";
 import { CoachingView } from "./coaching-view";
+import { CompTable } from "./comp-table";
 import { DeathMap } from "./death-map";
 import { GoldLeadChart } from "./gold-lead-chart";
 import { LANE_GAPS_NOTE, LaneGapsView } from "./lane-gaps-view";
@@ -141,6 +142,15 @@ export default async function MatchPage({ params }: { params: Promise<{ matchId:
           <p className="muted">라인 상대가 없는 모드입니다.</p>
         )}
         <p className="muted small">모두 나 - {m.opponentChampion ?? "상대"} 기준입니다.</p>
+      </section>
+
+      <section>
+        <h2>조합</h2>
+        <CompTable ally={m.comps.ally} enemy={m.comps.enemy} />
+        <p className="muted small">
+          이 판 기록입니다. 버틴 피해는 받은 피해 + 방어력·보호막으로 줄인 피해. 이니시·상성·강해지는 시점 같은 조합 유불리는
+          숫자로 나오지 않아 AI 코칭이 판단합니다.
+        </p>
       </section>
 
       {m.roles.length > 0 && (

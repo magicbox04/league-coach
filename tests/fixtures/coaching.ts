@@ -10,6 +10,8 @@ export const sampleCoaching: Coaching = {
     decisiveLane: "MIDDLE",
     botLaneGap: null,
     laneDetail: "10분 CS +10, 골드 +500으로 미드가 가장 크게 앞섰습니다.",
+    compAdvantage: "even",
+    compDetail: "양 팀 모두 물리·마법 딜이 섞여 있고 CC 시간도 80초 대 85초로 비슷했습니다.",
   },
   strengths: [{ title: "라인전 우위", detail: "10분 CS +10, 골드 +500으로 상대보다 앞섰습니다." }],
   weaknesses: [{ title: "8:30 미드 데스", detail: "정글러가 합류한 2:1 상황에서 죽었습니다." }],

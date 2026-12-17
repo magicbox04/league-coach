@@ -1,6 +1,6 @@
 import type { Verdict } from "@/lib/coach/coach";
 import type { StoredCoaching } from "@/lib/db/repository";
-import { impactLabel, laneLabel } from "./verdict-labels";
+import { COMP_NAMES, impactLabel, laneLabel } from "./verdict-labels";
 
 export function CoachingView({ stored, win }: { stored: StoredCoaching; win: boolean }) {
   const { coaching } = stored;
@@ -21,6 +21,14 @@ export function CoachingView({ stored, win }: { stored: StoredCoaching; win: boo
             <strong>{laneLabel(verdict.decisiveLane, verdict.botLaneGap)}</strong>
             <p>{verdict.laneDetail}</p>
           </div>
+          {/* 조합 판정은 프롬프트 3판부터 */}
+          {verdict.compAdvantage && (
+            <div>
+              <div className="muted small">조합 차이</div>
+              <strong>{COMP_NAMES[verdict.compAdvantage]}</strong>
+              <p>{verdict.compDetail}</p>
+            </div>
+          )}
         </div>
       )}
       <div className="coaching-columns">

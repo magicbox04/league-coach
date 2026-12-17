@@ -15,6 +15,7 @@ test.describe("AI 코칭", () => {
     await expect(verdict).toContainText("내가 이끈 판");
     await expect(verdict).toContainText("미드 차이");
     await expect(verdict).toContainText("킬 관여 85%");
+    await expect(verdict).toContainText("조합 차이 없음");
   });
 
   test("코칭이 없는 판은 버튼을 보여 주고, 키가 없으면 이유를 알려 준다", async ({ page }) => {

@@ -21,6 +21,14 @@ export interface MatchParticipant {
   goldEarned: number;
   visionScore: number;
   totalDamageDealtToChampions: number;
+  physicalDamageDealtToChampions: number;
+  magicDamageDealtToChampions: number;
+  trueDamageDealtToChampions: number;
+  /** 다른 챔피언에게 건 CC 시간(초) */
+  timeCCingOthers: number;
+  totalDamageTaken: number;
+  /** 방어력·보호막 등으로 줄인 피해 */
+  damageSelfMitigated: number;
   wardsPlaced: number;
   wardsKilled: number;
   /** 제어 와드 설치 수 */

@@ -38,6 +38,8 @@ describe("requestCoaching", () => {
       "decisiveLane",
       "botLaneGap",
       "laneDetail",
+      "compAdvantage",
+      "compDetail",
     ]);
   });
 
