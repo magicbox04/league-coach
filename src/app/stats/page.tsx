@@ -2,8 +2,10 @@ import { ConfigError, loadRiotId } from "@/lib/config";
 import { percent } from "@/lib/format";
 import { loadMyMatches } from "@/lib/matches";
 import { aggregate, aggregateBy } from "@/lib/metrics/aggregate";
+import { summarizeVerdicts } from "@/lib/metrics/verdict-stats";
 import { getDb } from "@/lib/server";
 import { StatsTable } from "./stats-table";
+import { VerdictStatsView } from "./verdict-stats-view";
 
 export const dynamic = "force-dynamic";
 
@@ -43,6 +45,14 @@ export default function StatsPage() {
         최근 {all.games}판 · {all.wins}승 {all.games - all.wins}패 ({percent(all.winRate)}) · KDA {all.kda.toFixed(2)} ·
         CS/분 {all.csPerMin.toFixed(1)}
       </p>
+
+      <section>
+        <h2>누구 차이였나</h2>
+        <VerdictStatsView
+          losses={summarizeVerdicts(matches.filter((m) => !m.win))}
+          wins={summarizeVerdicts(matches.filter((m) => m.win))}
+        />
+      </section>
 
       <section>
         <h2>챔피언별</h2>
