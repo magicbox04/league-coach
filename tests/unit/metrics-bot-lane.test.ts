@@ -43,7 +43,13 @@ describe("botLaneAnalysis", () => {
     const { ally, enemy, untilMin } = botLaneAnalysis(match, timeline, me)!;
     expect(untilMin).toBe(15);
     expect([ally.adc, ally.support, enemy.adc, enemy.support]).toEqual(["Jinx", "Lulu", "Caitlyn", "Thresh"]);
-    expect(ally).toMatchObject({ deaths: [], adcCsDiff: 0, csDiffWhileSupportDown: 0 });
+    expect(ally).toMatchObject({ deaths: [], adcCsDiff: 0 });
+    // 픽스처: 1분 프레임까지는 본진, 2분 프레임부터 바텀 듀오가 함께 봇 라인. 구간 양 끝이 다 라인이어야 하므로 3분부터
+    expect(ally.csSplit).toEqual({
+      together: { minutes: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], csDiff: 0 },
+      supportAway: { minutes: [], csDiff: 0 },
+      adcAway: { minutes: [1, 2], csDiff: 0 },
+    });
   });
 
   it("30초 안에 이어진 데스는 한 싸움: 서폿이 먼저 죽었다고 기록한다", () => {
@@ -92,12 +98,20 @@ describe("botLaneAnalysis", () => {
     expect(death.coreItems).toEqual({ adc: [], support: [], enemyAdc: ["크라켄 학살자"], enemySupport: [] });
   });
 
-  it("서폿이 먼저 죽은 뒤 두 분 동안 벌어진 원딜 CS 차이를 따로 센다", () => {
-    // 5:10 서폿 사망 → 6분, 7분 구간에 상대 원딜이 분마다 CS 10개 더, 그 뒤 9~10분에 5개씩 더
-    const tl = enemyAdcFarms(enemyAdcFarms(withEvents([kill(310, 5, 10)]), 6, 7, 10), 9, 10, 5);
+  it("원딜 CS 차이를 서폿과 함께 / 서폿 없음 / 원딜 없음으로 나눈다", () => {
+    // 6:40 서폿 사망, 9분에 서폿이 미드로 로밍, 14분에 원딜 귀환
+    // 상대 원딜은 9~10분에 10개씩, 12분에 5개 더 먹는다
+    const tl = enemyAdcFarms(enemyAdcFarms(withEvents([kill(400, 5, 10, [9])]), 9, 10, 10), 12, 12, 5);
+    tl.info.frames[9].participantFrames["5"].position = { x: 7000, y: 7000 };
+    tl.info.frames[14].participantFrames["4"].position = { x: 554, y: 581 };
     const { ally } = botLaneAnalysis(match, tl, me)!;
-    expect(ally.adcCsDiff).toBe(-30);
-    expect(ally.csDiffWhileSupportDown).toBe(-20);
+    expect(ally.adcCsDiff).toBe(-25);
+    expect(ally.csSplit).toEqual({
+      together: { minutes: [3, 4, 5, 6, 8, 11, 12, 13], csDiff: -5 },
+      // 7분: 그 구간에 서폿이 죽음, 9·10분: 양 끝 중 한쪽에서 서폿이 미드에 있었음
+      supportAway: { minutes: [7, 9, 10], csDiff: -20 },
+      adcAway: { minutes: [1, 2, 14, 15], csDiff: 0 },
+    });
   });
 
   it("15분 뒤 데스는 보지 않고, 서폿 와드는 15분까지 센다", () => {

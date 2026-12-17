@@ -61,6 +61,8 @@ test.describe("경기 상세", () => {
     // 픽스처에는 라인전 바텀 데스가 없다
     const bot = page.getByRole("table", { name: "바텀 라인전" });
     await expect(bot.locator("tbody tr").first()).toContainText("Jinx · Lulu");
+    // 픽스처: 3분 구간부터 15분까지 함께, 처음 2분은 원딜이 본진
+    await expect(bot.locator("tbody tr").first().locator("td")).toContainText(["0 (13분)", "0 (0분)", "0 (2분)"]);
     await expect(bot.locator("tbody tr").nth(1)).toContainText("Caitlyn · Thresh");
 
     const scenes = page.getByRole("list", { name: "다시 볼 장면" }).getByRole("listitem");

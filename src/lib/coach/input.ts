@@ -85,7 +85,16 @@ const duo = (d: DuoReport) => ({
     coreItems: x.coreItems,
   })),
   adcCsDiff: d.adcCsDiff,
-  csDiffWhileSupportDown: d.csDiffWhileSupportDown,
+  // 분 구간 수와 그동안 벌어진 원딜 CS 차이. 서폿이 없던 구간은 시각도
+  csSplit: {
+    together: { minutes: d.csSplit.together.minutes.length, csDiff: d.csSplit.together.csDiff },
+    supportAway: {
+      minutes: d.csSplit.supportAway.minutes.length,
+      csDiff: d.csSplit.supportAway.csDiff,
+      at: d.csSplit.supportAway.minutes.map((m) => `${m - 1}~${m}분`),
+    },
+    adcAway: { minutes: d.csSplit.adcAway.minutes.length, csDiff: d.csSplit.adcAway.csDiff },
+  },
   supportWardsPlaced: d.supportWardsPlaced,
   supportWardsKilled: d.supportWardsKilled,
 });

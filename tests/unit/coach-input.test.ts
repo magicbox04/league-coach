@@ -124,6 +124,12 @@ describe("buildCoachingInput", () => {
         { time: "5:15", victim: "ADC", firstDown: "SUPPORT", killer: "Caitlyn", levels: expect.any(Object) },
       ],
     });
+    // 5:00 서폿 사망 → 4~5분 구간은 서폿 없음
+    expect(bot?.ally.csSplit).toEqual({
+      together: { minutes: 12, csDiff: 0 },
+      supportAway: { minutes: 1, csDiff: 0, at: ["4~5분"] },
+      adcAway: { minutes: 2, csDiff: 0 },
+    });
     // 코드는 책임을 정하지 않는다: 결론은 AI가 조합·레벨·상성까지 보고 낸다
     expect(bot?.ally).not.toHaveProperty("blame");
     expect(bot?.ally).not.toHaveProperty("fault");

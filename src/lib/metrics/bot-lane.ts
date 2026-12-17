@@ -7,6 +7,8 @@ import { frameAt } from "./lane";
 export const LANE_PHASE_MIN = 15;
 /** 이 안에 이어진 바텀 데스는 한 싸움으로 본다 */
 export const CHAIN_WINDOW_MS = 30_000;
+/** 분마다 찍힌 위치에서 원딜과 서폿이 이만큼 안에 있으면 함께 있었다고 본다 */
+export const DUO_RANGE = 2_500;
 
 export type BotRole = "ADC" | "SUPPORT";
 
@@ -44,8 +46,27 @@ export interface DuoReport {
   supportWardsKilled: number;
   /** 원딜 CS - 상대 원딜 CS (라인전 끝 시점) */
   adcCsDiff: number;
-  /** 그중 서폿이 먼저 죽은 뒤 2분 동안(원딜이 혼자였던 구간) 벌어진 몫 */
-  csDiffWhileSupportDown: number;
+  /** 그 차이가 어떤 상황에서 벌어졌나 */
+  csSplit: LaneCsSplit;
+}
+
+/** 라인전 분 구간들과 그동안 벌어진 원딜 CS 차이 */
+export interface CsWindow {
+  /** m분째 구간((m-1)분~m분)의 m들 */
+  minutes: number[];
+  csDiff: number;
+}
+
+/**
+ * 원딜 CS 차이를 분마다 나눈다. 위치는 1분마다만 찍혀서 대략적이다.
+ * - together: 원딜과 서폿이 함께 봇 쪽에 있었다
+ * - supportAway: 원딜은 봇 쪽에 있는데 서폿이 떨어져 있었다 (사망·귀환·로밍)
+ * - adcAway: 원딜이 봇 쪽에 없었다 (사망·귀환)
+ */
+export interface LaneCsSplit {
+  together: CsWindow;
+  supportAway: CsWindow;
+  adcAway: CsWindow;
 }
 
 export interface BotLaneAnalysis {
@@ -58,11 +79,12 @@ export interface BotLaneAnalysis {
 const roleOf = (p: MatchParticipant): BotRole | undefined =>
   p.teamPosition === "BOTTOM" ? "ADC" : p.teamPosition === "UTILITY" ? "SUPPORT" : undefined;
 
-/** 이벤트 시각이 몇 분째 프레임 구간에 들어가는지 (frames[m-1] < t <= frames[m]) */
-function minuteOf(timeline: TimelineDto, t: number): number {
-  const index = timeline.info.frames.findIndex((f) => f.timestamp >= t);
-  return index === -1 ? timeline.info.frames.length : index;
-}
+type Position = { x: number; y: number };
+
+/** 봇 쪽: 미드 대각선 오른쪽 아래(봇 라인·용 둥지·봇 쪽 정글), 양 팀 본진은 뺀다 */
+const onBotSide = ({ x, y }: Position) => x - y > 3_000 && x + y > 5_000 && x + y < 24_600;
+
+const near = (a: Position, b: Position) => Math.hypot(a.x - b.x, a.y - b.y) <= DUO_RANGE;
 
 function duoReport(
   match: MatchDto,
@@ -127,20 +149,28 @@ function duoReport(
     }));
   });
 
-  // 서폿이 먼저 죽은 싸움 직후 두 분은 원딜이 혼자 라인에 있었다고 본다
-  const supportDownMinutes = new Set(
-    deaths
-      .filter((d) => d.firstDown === "SUPPORT")
-      .flatMap((d) => [minuteOf(timeline, d.timestamp), minuteOf(timeline, d.timestamp) + 1]),
-  );
+  const frame = (m: number, id: number) => timeline.info.frames[m]?.participantFrames[id];
   const csAt = (m: number, id: number) => {
-    const f = timeline.info.frames[m]?.participantFrames[id];
+    const f = frame(m, id);
     return f ? f.minionsKilled + f.jungleMinionsKilled : 0;
   };
   const csDiffAt = (m: number) => csAt(m, adc.participantId) - csAt(m, enemyAdc.participantId);
-  let csDiffWhileSupportDown = 0;
+  const supportDeaths = deaths.filter((d) => d.victim === "SUPPORT").map((d) => d.timestamp);
+
+  const csSplit: LaneCsSplit = {
+    together: { minutes: [], csDiff: 0 },
+    supportAway: { minutes: [], csDiff: 0 },
+    adcAway: { minutes: [], csDiff: 0 },
+  };
   for (let m = 1; m <= untilMin; m++) {
-    if (supportDownMinutes.has(m)) csDiffWhileSupportDown += csDiffAt(m) - csDiffAt(m - 1);
+    // 구간 양 끝 프레임 위치로 본다
+    const ends = [m - 1, m].map((i) => ({ adc: frame(i, adc.participantId), sup: frame(i, sup.participantId) }));
+    const adcInLane = ends.every((e) => e.adc && onBotSide(e.adc.position));
+    const supportDied = supportDeaths.some((t) => t > (m - 1) * 60_000 && t <= m * 60_000);
+    const together = ends.every((e) => e.adc && e.sup && near(e.adc.position, e.sup.position));
+    const window = !adcInLane ? csSplit.adcAway : supportDied || !together ? csSplit.supportAway : csSplit.together;
+    window.minutes.push(m);
+    window.csDiff += csDiffAt(m) - csDiffAt(m - 1);
   }
   const adcCsDiff = csDiffAt(untilMin);
 
@@ -159,7 +189,7 @@ function duoReport(
     supportWardsPlaced: wards("WARD_PLACED"),
     supportWardsKilled: wards("WARD_KILL"),
     adcCsDiff,
-    csDiffWhileSupportDown,
+    csSplit,
   };
 }
 
