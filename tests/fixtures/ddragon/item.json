@@ -7,6 +7,9 @@
     "6672": { "name": "크라켄 학살자", "gold": { "total": 3000, "purchasable": true }, "maps": { "11": true }, "tags": ["Damage", "AttackSpeed"] },
     "3190": { "name": "강철의 솔라리 펜던트", "gold": { "total": 2200, "purchasable": true }, "maps": { "11": true }, "tags": ["Health", "Active"] },
     "7000": { "name": "오른 강화 아이템", "gold": { "total": 3000, "purchasable": false }, "maps": { "11": true }, "requiredAlly": "Ornn" },
-    "9000": { "name": "칼바람 전용", "gold": { "total": 3000, "purchasable": true }, "maps": { "11": false, "12": true } }
+    "9000": { "name": "칼바람 전용", "gold": { "total": 3000, "purchasable": true }, "maps": { "11": false, "12": true } },
+    "3123": { "name": "처형인의 대검", "into": ["3033"], "gold": { "total": 800, "purchasable": true }, "maps": { "11": true }, "tags": ["Damage"], "description": "<mainText><stats>공격력 <attention>15</attention></stats><br><li><passive>고통스러운 상처</passive>: 적 챔피언에게 물리 피해를 입히면 3초 동안 <keyword>40%의 상처</keyword>를 남깁니다.</mainText>" },
+    "3033": { "name": "필멸자의 운명", "gold": { "total": 3000, "purchasable": true }, "maps": { "11": true }, "tags": ["Damage", "CriticalStrike"], "description": "<mainText><stats>공격력 <attention>35</attention></stats><br><li><passive>고통스러운 상처</passive>: 적 챔피언에게 물리 피해를 입히면 3초 동안 <keyword>40%의 상처</keyword>를 남깁니다.</mainText>" },
+    "3075": { "name": "가시 갑옷", "gold": { "total": 2450, "purchasable": true }, "maps": { "11": true }, "tags": ["Armor", "Health"], "description": "<mainText><stats>방어력 <attention>75</attention></stats><br><li><passive>가시</passive>: 기본 공격에 맞으면 공격한 적에게 <keyword>상처</keyword>를 입힙니다.</mainText>" }
   }
 }

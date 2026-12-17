@@ -14,6 +14,7 @@ import { CoachingView } from "./coaching-view";
 import { CompTable } from "./comp-table";
 import { DeathMap } from "./death-map";
 import { GoldLeadChart } from "./gold-lead-chart";
+import { HealingTable } from "./healing-table";
 import { LANE_GAPS_NOTE, LaneGapsView } from "./lane-gaps-view";
 import { BotLaneView } from "./bot-lane-view";
 import { RoleTable } from "./role-table";
@@ -152,6 +153,17 @@ export default async function MatchPage({ params }: { params: Promise<{ matchId:
           숫자로 나오지 않아 AI 코칭이 판단합니다.
         </p>
       </section>
+
+      {m.healing && (
+        <section>
+          <h2>회복 견제</h2>
+          <HealingTable ally={m.healing.ally} enemy={m.healing.enemy} />
+          <p className="muted small">
+            회복량은 흡혈·자가 회복·아군 회복을 모두 더한 값입니다. 보호막은 치감으로 줄지 않습니다. 치감 아이템은 처음 산
+            것(처형인의 대검·망각의 구 같은 하위 아이템 포함)과 시각입니다. 누가 갔어야 했는지는 AI 코칭이 판단합니다.
+          </p>
+        </section>
+      )}
 
       {m.roles.length > 0 && (
         <section>

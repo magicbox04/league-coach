@@ -3,6 +3,8 @@ export interface ItemInfo {
   name: string;
   /** 완성 코어(전설) 아이템인지: 더 올라가는 아이템이 없고 2200골드 이상, 소환사의 협곡에서 파는 신발 외 아이템 */
   legendary: boolean;
+  /** 고통스러운 상처(치유 감소)를 거는 아이템인지. 하위 아이템(처형인의 대검 등) 포함 */
+  antiHeal: boolean;
 }
 
 /** 아이템 ID → 정보 */
@@ -22,7 +24,14 @@ interface DdragonItem {
   maps?: Record<string, boolean>;
   tags?: string[];
   requiredAlly?: string;
+  description?: string;
 }
+
+/**
+ * 설명에 고통스러운 상처가 있는지. 가시 갑옷·덤불 조끼·화공 펑크 사슬검은 "<keyword>40%의 상처</keyword>"로만 쓴다.
+ * 아이템 목록을 하드코딩하지 않아 패치로 바뀌어도 따라간다.
+ */
+const ANTI_HEAL = /고통스러운 상처|<keyword>[^<]*상처<\/keyword>/;
 
 /** Data Dragon item.json에서 이름과 코어 여부만 남긴다. */
 export function parseItemCatalog(json: { data: Record<string, DdragonItem> }): Record<string, ItemInfo> {
@@ -38,9 +47,16 @@ export function parseItemCatalog(json: { data: Record<string, DdragonItem> }): R
           item.maps?.["11"] === true &&
           !item.requiredAlly &&
           !item.tags?.includes("Boots"),
+        antiHeal: ANTI_HEAL.test(item.description ?? ""),
       },
     ]),
   );
+}
+
+/** 이 앱이 지금 쓰는 정보가 다 있는 카탈로그인지. 치감 정보 전에 저장된 카탈로그는 다시 받는다 */
+export function isCurrentCatalog(catalog: ItemCatalog): boolean {
+  const first = catalog.values().next().value;
+  return first !== undefined && typeof first.antiHeal === "boolean";
 }
 
 export function toCatalog(items: Record<string, ItemInfo>): ItemCatalog {

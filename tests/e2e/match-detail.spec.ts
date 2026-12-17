@@ -39,6 +39,13 @@ test.describe("경기 상세", () => {
     await expect(comp.nth(1)).toContainText("Darius · LeeSin · Syndra · Caitlyn · Thresh");
     await expect(comp.nth(1)).toContainText("151,500");
 
+    // 픽스처 타임라인에는 아이템 구매가 없다
+    const healing = page.getByRole("table", { name: "회복 견제" }).locator("tbody tr");
+    await expect(healing.nth(0)).toContainText("Garen 9,000");
+    await expect(healing.nth(0)).toContainText("Lulu 9,000 (7,000 · 9,000)");
+    await expect(healing.nth(1)).toContainText("Darius 12,000");
+    await expect(healing.nth(1)).toContainText("아무도 안 감");
+
     const roles = page.getByRole("table", { name: "포지션별 비교" });
     await expect(roles.locator("tbody tr")).toHaveCount(5);
     const mid = roles.locator("tr.me");

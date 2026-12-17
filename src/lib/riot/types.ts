@@ -29,6 +29,10 @@ export interface MatchParticipant {
   totalDamageTaken: number;
   /** 방어력·보호막 등으로 줄인 피해 */
   damageSelfMitigated: number;
+  /** 회복량: 흡혈·자가 회복·아군 회복을 모두 더한 값 */
+  totalHeal: number;
+  totalHealsOnTeammates: number;
+  totalDamageShieldedOnTeammates: number;
   wardsPlaced: number;
   wardsKilled: number;
   /** 제어 와드 설치 수 */

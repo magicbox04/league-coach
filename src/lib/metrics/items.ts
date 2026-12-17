@@ -1,5 +1,5 @@
 import type { MatchParticipant, TimelineDto } from "@/lib/riot/types";
-import type { ItemCatalog } from "@/lib/riot/items";
+import type { ItemCatalog, ItemInfo } from "@/lib/riot/items";
 
 /** 완성 코어 아이템 하나. at/removedAt은 경기 시작부터 ms */
 export interface CoreItem {
@@ -15,8 +15,21 @@ export interface CoreItem {
  * 아이템 정보가 없으면 빈 배열.
  */
 export function coreItemHistory(timeline: TimelineDto, participantId: number, catalog?: ItemCatalog): CoreItem[] {
+  return itemHistory(timeline, participantId, catalog, (i) => i.legendary);
+}
+
+/** pick에 맞는 아이템만 골라 가지고 있던 기록을 만든다. 아이템 정보가 없으면 빈 배열 */
+export function itemHistory(
+  timeline: TimelineDto,
+  participantId: number,
+  catalog: ItemCatalog | undefined,
+  pick: (info: ItemInfo) => boolean,
+): CoreItem[] {
   if (!catalog) return [];
-  const isCore = (id: number | undefined) => id !== undefined && catalog.get(id)?.legendary === true;
+  const isCore = (id: number | undefined) => {
+    const info = id === undefined ? undefined : catalog.get(id);
+    return info !== undefined && pick(info);
+  };
   const history: CoreItem[] = [];
   const latest = (id: number, pred: (i: CoreItem) => boolean) => history.findLast((i) => i.itemId === id && pred(i));
 

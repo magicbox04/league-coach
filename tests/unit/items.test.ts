@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { openDatabase } from "@/lib/db/database";
 import { getItemCatalog, saveItemCatalog, saveMatch } from "@/lib/db/repository";
 import { ensureItemCatalog, ensureMatchItemCatalog } from "@/lib/item-catalog";
-import { fetchItemCatalog, parseItemCatalog, patchOf } from "@/lib/riot/items";
+import { fetchItemCatalog, parseItemCatalog, patchOf, type ItemInfo } from "@/lib/riot/items";
 import ddragonItems from "../fixtures/ddragon/item.json";
 import { makeMatch } from "../fixtures/make-match";
 
@@ -28,8 +28,17 @@ describe("아이템 정보", () => {
       .filter(([, i]) => i.legendary)
       .map(([id]) => id);
     // 도란·단검(하위 템)·신발·오른 강화·칼바람 전용은 아니다
-    expect(legendary.sort()).toEqual(["3031", "3190", "6672"]);
-    expect(items["6672"]).toEqual({ name: "크라켄 학살자", legendary: true });
+    expect(legendary.sort()).toEqual(["3031", "3033", "3075", "3190", "6672"]);
+    expect(items["6672"]).toEqual({ name: "크라켄 학살자", legendary: true, antiHeal: false });
+  });
+
+  it("설명에 고통스러운 상처나 상처 키워드가 있으면 치감 아이템 (하위 아이템 포함)", () => {
+    const items = parseItemCatalog(ddragonItems);
+    const antiHeal = Object.entries(items)
+      .filter(([, i]) => i.antiHeal)
+      .map(([id]) => id);
+    // 필멸자의 운명·처형인의 대검은 "고통스러운 상처", 가시 갑옷은 "<keyword>상처</keyword>"로만 쓴다
+    expect(antiHeal.sort()).toEqual(["3033", "3075", "3123"]);
   });
 
   it("패치에 맞는 Data Dragon 버전을 고르고, 없으면 최신", async () => {
@@ -47,8 +56,18 @@ describe("아이템 정보", () => {
     expect(await ensureItemCatalog(db, "16.24", fetchFn)).toBe(true);
     expect(await ensureItemCatalog(db, "16.24", fetchFn)).toBe(true);
     expect(urls).toHaveLength(2); // versions.json + item.json, 두 번째는 DB에서
-    expect(getItemCatalog(db, "16.24")?.get(6672)).toEqual({ name: "크라켄 학살자", legendary: true });
+    expect(getItemCatalog(db, "16.24")?.get(6672)).toEqual({ name: "크라켄 학살자", legendary: true, antiHeal: false });
     expect(getItemCatalog(db, "16.23")).toBeUndefined();
+  });
+
+  it("치감 정보 전에 저장된 카탈로그는 다시 받는다", async () => {
+    const db = openDatabase(":memory:");
+    // 예전 형식: antiHeal이 없다
+    saveItemCatalog(db, "16.24", { "3031": { name: "무한의 대검", legendary: true } as ItemInfo });
+    const { fetchFn, urls } = fakeDdragon();
+    expect(await ensureItemCatalog(db, "16.24", fetchFn)).toBe(true);
+    expect(urls).toHaveLength(2);
+    expect(getItemCatalog(db, "16.24")?.get(3033)?.antiHeal).toBe(true);
   });
 
   it("받지 못하면 false (화면은 아이템 없이 보여 준다)", async () => {
@@ -60,8 +79,9 @@ describe("아이템 정보", () => {
 
   it("저장한 정보를 그대로 읽는다", () => {
     const db = openDatabase(":memory:");
-    saveItemCatalog(db, "16.24", { "3031": { name: "무한의 대검", legendary: true } });
-    expect([...getItemCatalog(db, "16.24")!]).toEqual([[3031, { name: "무한의 대검", legendary: true }]]);
+    const info = { name: "무한의 대검", legendary: true, antiHeal: false };
+    saveItemCatalog(db, "16.24", { "3031": info });
+    expect([...getItemCatalog(db, "16.24")!]).toEqual([[3031, info]]);
   });
 });
 
