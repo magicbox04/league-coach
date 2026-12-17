@@ -14,7 +14,7 @@ test.describe("AI 코칭", () => {
   test("코칭이 없는 판은 버튼을 보여 주고, 키가 없으면 이유를 알려 준다", async ({ page }) => {
     await page.goto("/matches/KR_7000000002");
     await page.getByRole("button", { name: "AI 코칭 받기" }).click();
-    await expect(page.locator(".coach-request").getByRole("alert")).toContainText("ANTHROPIC_API_KEY");
+    await expect(page.locator(".ai-request").getByRole("alert")).toContainText("ANTHROPIC_API_KEY");
   });
 
   test("없는 경기의 코칭 요청은 404", async ({ request }) => {

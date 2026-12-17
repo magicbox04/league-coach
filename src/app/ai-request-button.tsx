@@ -3,19 +3,20 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export function CoachButton({ matchId }: { matchId: string }) {
+/** AI 분석 API를 POST로 부르고, 끝나면 화면을 새로 고친다. 실패하면 이유를 보여 준다. */
+export function AiRequestButton({ url, label }: { url: string; label: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 
-  async function coach() {
+  async function request() {
     setBusy(true);
     setError(undefined);
     try {
-      const res = await fetch(`/api/matches/${matchId}/coach`, { method: "POST" });
+      const res = await fetch(url, { method: "POST" });
       if (!res.ok) {
         const body = (await res.json()) as { error?: string };
-        setError(body.error ?? "코칭을 받지 못했습니다.");
+        setError(body.error ?? "AI 분석을 받지 못했습니다.");
         return;
       }
       router.refresh();
@@ -27,9 +28,9 @@ export function CoachButton({ matchId }: { matchId: string }) {
   }
 
   return (
-    <div className="coach-request">
-      <button type="button" onClick={coach} disabled={busy}>
-        {busy ? "분석 중… (30초쯤 걸릴 수 있어요)" : "AI 코칭 받기"}
+    <div className="ai-request">
+      <button type="button" onClick={request} disabled={busy}>
+        {busy ? "분석 중… (30초쯤 걸릴 수 있어요)" : label}
       </button>
       {error && (
         <p role="alert" className="error">

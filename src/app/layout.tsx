@@ -14,6 +14,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <nav className="top-nav" aria-label="메뉴">
           <Link href="/">경기</Link>
           <Link href="/stats">통계</Link>
+          <Link href="/weekly">주간 리포트</Link>
         </nav>
         {children}
       </body>

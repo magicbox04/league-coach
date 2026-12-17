@@ -6,7 +6,7 @@ import { minutesToClock, positionName, queueName, shortDateTime, signed } from "
 import { loadMyAverage, loadMyMatch } from "@/lib/matches";
 import type { LaneDiff } from "@/lib/metrics";
 import { getDb } from "@/lib/server";
-import { CoachButton } from "./coach-button";
+import { AiRequestButton } from "../../ai-request-button";
 import { CoachingView } from "./coaching-view";
 import { DeathMap } from "./death-map";
 import { GoldLeadChart } from "./gold-lead-chart";
@@ -63,7 +63,7 @@ export default async function MatchPage({ params }: { params: Promise<{ matchId:
 
       <section>
         <h2>AI 코칭</h2>
-        {coaching ? <CoachingView stored={coaching} /> : <CoachButton matchId={m.matchId} />}
+        {coaching ? <CoachingView stored={coaching} /> : <AiRequestButton url={`/api/matches/${m.matchId}/coach`} label="AI 코칭 받기" />}
       </section>
 
       <section>
