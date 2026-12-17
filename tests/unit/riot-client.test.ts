@@ -65,8 +65,8 @@ describe("RiotClient", () => {
 
   it("경기와 타임라인을 받는다", async () => {
     const { client, calls } = makeClient([json(match), json(timeline)]);
-    expect((await client.getMatch("KR_7000000001")).info.participants).toHaveLength(2);
-    expect((await client.getTimeline("KR_7000000001")).info.frames).toHaveLength(2);
+    expect((await client.getMatch("KR_7000000001")).info.participants).toHaveLength(10);
+    expect((await client.getTimeline("KR_7000000001")).info.frames).toHaveLength(26);
     expect(calls.map((c) => c.url)).toEqual([
       "https://asia.api.riotgames.com/lol/match/v5/matches/KR_7000000001",
       "https://asia.api.riotgames.com/lol/match/v5/matches/KR_7000000001/timeline",
