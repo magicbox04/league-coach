@@ -21,7 +21,7 @@ const DAY = 24 * HOUR;
 
 /**
  * E2E 서버가 읽을 DB에 픽스처 경기 3판을 넣는다.
- * - KR_7000000001: 2025-12-06(토) Ahri vs Syndra 승, 저장된 AI 코칭 있음
+ * - KR_7000000001: 2025-12-06(토) Ahri vs Syndra 승, 저장된 AI 코칭 있음, 8:30 내 데스 20초 뒤 상대가 바람 용
  * - KR_7000000002: 같은 날 Ahri vs Syndra 패
  * - KR_7000000003: 한 주 전 Orianna vs Zed 승, 예전 프롬프트 버전으로 만든 코칭 있음
  * 2025-12-01 주에는 저장된 AI 주간 리포트가 있고, 2025-11-24 주에는 없다.
@@ -35,6 +35,13 @@ export default function globalSetup() {
 
   const base = 1765000000000;
   const win1 = makeMatch("KR_7000000001", base);
+  win1.timeline.info.frames[9].events.push({
+    type: "ELITE_MONSTER_KILL",
+    timestamp: 530_000,
+    killerTeamId: 200,
+    monsterType: "DRAGON",
+    monsterSubType: "AIR_DRAGON",
+  });
   const loss = makeMatch("KR_7000000002", base - HOUR);
   for (const p of loss.match.info.participants) p.win = p.teamId === 200;
   Object.assign(loss.match.info.participants[2], { kills: 1, deaths: 6, assists: 2 });

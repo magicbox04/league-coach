@@ -205,6 +205,11 @@ h2 {
   align-items: start;
 }
 
+.scene-list {
+  padding-left: 20px;
+  line-height: 1.9;
+}
+
 .death-list {
   margin: 0;
   padding-left: 20px;

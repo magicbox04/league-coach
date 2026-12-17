@@ -74,6 +74,15 @@ export interface TimelineEvent {
   /** WARD_PLACED: 와드를 놓은 선수 */
   creatorId?: number;
   wardType?: string;
+  /** ELITE_MONSTER_KILL: 잡은 팀, 몬스터 종류 (DRAGON이면 subType에 용 종류) */
+  killerTeamId?: number;
+  monsterType?: string;
+  monsterSubType?: string;
+  /** BUILDING_KILL: 건물 주인 팀(깨진 쪽), 종류, 라인 */
+  teamId?: number;
+  buildingType?: string;
+  towerType?: string;
+  laneType?: string;
 }
 
 export interface TimelineDto {

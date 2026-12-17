@@ -94,6 +94,25 @@ export default async function MatchPage({ params }: { params: Promise<{ matchId:
       </section>
 
       <section>
+        <h2>다시 볼 장면</h2>
+        {m.scenes.length === 0 ? (
+          <p className="muted">크게 손해 본 장면이 없습니다.</p>
+        ) : (
+          <ol className="scene-list" aria-label="다시 볼 장면">
+            {m.scenes.map((s) => (
+              <li key={s.start}>
+                <strong>{minutesToClock(s.start / 60_000)}부터</strong> {s.reasons.join(" · ")}
+              </li>
+            ))}
+          </ol>
+        )}
+        <p className="muted small">
+          내 데스, 상대가 가져간 오브젝트·포탑, 1분 사이 크게 줄어든 팀 골드를 묶어 손해가 컸던 장면을 최대 5개 골랐습니다.
+          리플레이에서 이 시각으로 넘겨 보세요.
+        </p>
+      </section>
+
+      <section>
         <h2>라인전</h2>
         {m.opponentChampion ? (
           <table className="lane-table">
@@ -159,6 +178,7 @@ export default async function MatchPage({ params }: { params: Promise<{ matchId:
                   {d.assistChampions.length > 0 && (
                     <span className="muted"> (도움: {d.assistChampions.join(", ")})</span>
                   )}
+                  {d.lostAfter.length > 0 && <span className="minus"> → 1분 안에 {d.lostAfter.join(", ")} 잃음</span>}
                 </li>
               ))}
             </ol>
