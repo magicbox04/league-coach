@@ -20,6 +20,11 @@ export interface MatchParticipant {
   neutralMinionsKilled: number;
   goldEarned: number;
   visionScore: number;
+  totalDamageDealtToChampions: number;
+  wardsPlaced: number;
+  wardsKilled: number;
+  /** 제어 와드 설치 수 */
+  detectorWardsPlaced: number;
 }
 
 export interface MatchDto {

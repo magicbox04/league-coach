@@ -32,7 +32,11 @@
         "totalMinionsKilled": 150,
         "neutralMinionsKilled": 0,
         "goldEarned": 8000,
-        "visionScore": 15
+        "visionScore": 15,
+        "totalDamageDealtToChampions": 10000,
+        "wardsPlaced": 10,
+        "wardsKilled": 2,
+        "detectorWardsPlaced": 1
       },
       {
         "puuid": "test-puuid-2",
@@ -47,7 +51,11 @@
         "totalMinionsKilled": 150,
         "neutralMinionsKilled": 0,
         "goldEarned": 8000,
-        "visionScore": 15
+        "visionScore": 15,
+        "totalDamageDealtToChampions": 10000,
+        "wardsPlaced": 10,
+        "wardsKilled": 2,
+        "detectorWardsPlaced": 1
       },
       {
         "puuid": "test-puuid-me",
@@ -62,7 +70,11 @@
         "totalMinionsKilled": 200,
         "neutralMinionsKilled": 10,
         "goldEarned": 10500,
-        "visionScore": 25
+        "visionScore": 25,
+        "totalDamageDealtToChampions": 20000,
+        "wardsPlaced": 8,
+        "wardsKilled": 2,
+        "detectorWardsPlaced": 1
       },
       {
         "puuid": "test-puuid-4",
@@ -77,7 +89,11 @@
         "totalMinionsKilled": 150,
         "neutralMinionsKilled": 0,
         "goldEarned": 8000,
-        "visionScore": 15
+        "visionScore": 15,
+        "totalDamageDealtToChampions": 10000,
+        "wardsPlaced": 10,
+        "wardsKilled": 2,
+        "detectorWardsPlaced": 1
       },
       {
         "puuid": "test-puuid-5",
@@ -92,7 +108,11 @@
         "totalMinionsKilled": 150,
         "neutralMinionsKilled": 0,
         "goldEarned": 8000,
-        "visionScore": 15
+        "visionScore": 15,
+        "totalDamageDealtToChampions": 10000,
+        "wardsPlaced": 10,
+        "wardsKilled": 2,
+        "detectorWardsPlaced": 1
       },
       {
         "puuid": "test-puuid-6",
@@ -107,7 +127,11 @@
         "totalMinionsKilled": 150,
         "neutralMinionsKilled": 0,
         "goldEarned": 8000,
-        "visionScore": 15
+        "visionScore": 15,
+        "totalDamageDealtToChampions": 10000,
+        "wardsPlaced": 10,
+        "wardsKilled": 2,
+        "detectorWardsPlaced": 1
       },
       {
         "puuid": "test-puuid-7",
@@ -122,7 +146,11 @@
         "totalMinionsKilled": 150,
         "neutralMinionsKilled": 0,
         "goldEarned": 8000,
-        "visionScore": 15
+        "visionScore": 15,
+        "totalDamageDealtToChampions": 10000,
+        "wardsPlaced": 10,
+        "wardsKilled": 2,
+        "detectorWardsPlaced": 1
       },
       {
         "puuid": "test-puuid-opp",
@@ -137,7 +165,11 @@
         "totalMinionsKilled": 175,
         "neutralMinionsKilled": 0,
         "goldEarned": 9250,
-        "visionScore": 20
+        "visionScore": 20,
+        "totalDamageDealtToChampions": 15000,
+        "wardsPlaced": 10,
+        "wardsKilled": 2,
+        "detectorWardsPlaced": 1
       },
       {
         "puuid": "test-puuid-9",
@@ -152,7 +184,11 @@
         "totalMinionsKilled": 150,
         "neutralMinionsKilled": 0,
         "goldEarned": 8000,
-        "visionScore": 15
+        "visionScore": 15,
+        "totalDamageDealtToChampions": 10000,
+        "wardsPlaced": 10,
+        "wardsKilled": 2,
+        "detectorWardsPlaced": 1
       },
       {
         "puuid": "test-puuid-10",
@@ -167,7 +203,11 @@
         "totalMinionsKilled": 150,
         "neutralMinionsKilled": 0,
         "goldEarned": 8000,
-        "visionScore": 15
+        "visionScore": 15,
+        "totalDamageDealtToChampions": 10000,
+        "wardsPlaced": 10,
+        "wardsKilled": 2,
+        "detectorWardsPlaced": 1
       }
     ]
   }

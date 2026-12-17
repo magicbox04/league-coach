@@ -3,8 +3,9 @@ import { findParticipant, gameMinutes, kda, perMinute, totalCs } from "./basic";
 import { deathsOf, type Death } from "./deaths";
 import { goldLeadSeries, type GoldPoint } from "./gold";
 import { findLaneOpponent, laneDiffAt, type LaneDiff } from "./lane";
+import { roleMatchups, type PlayerLine, type RoleMatchup } from "./roles";
 
-export type { Death, GoldPoint, LaneDiff };
+export type { Death, GoldPoint, LaneDiff, PlayerLine, RoleMatchup };
 
 export interface MatchMetrics {
   matchId: string;
@@ -29,6 +30,8 @@ export interface MatchMetrics {
   laneAt15: LaneDiff | null;
   deathEvents: Death[];
   goldLead: GoldPoint[];
+  /** 포지션별 우리 팀 대 상대 팀. 포지션 없는 모드면 빈 배열 */
+  roles: RoleMatchup[];
 }
 
 /** 한 경기에서 나(puuid)의 지표를 모두 계산한다. */
@@ -62,5 +65,6 @@ export function computeMatchMetrics(match: MatchDto, timeline: TimelineDto, puui
     laneAt15: laneAt(15),
     deathEvents: deathsOf(match, timeline, me.participantId),
     goldLead: goldLeadSeries(match, timeline, me.participantId, opponent?.participantId),
+    roles: roleMatchups(match, timeline, me),
   };
 }
