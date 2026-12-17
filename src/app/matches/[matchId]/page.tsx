@@ -1,0 +1,124 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { loadRiotId } from "@/lib/config";
+import { minutesToClock, positionName, queueName, shortDateTime, signed } from "@/lib/format";
+import { loadMyMatch } from "@/lib/matches";
+import type { LaneDiff } from "@/lib/metrics";
+import { getDb } from "@/lib/server";
+import { DeathMap } from "./death-map";
+import { GoldLeadChart } from "./gold-lead-chart";
+
+export const dynamic = "force-dynamic";
+
+export default async function MatchPage({ params }: { params: Promise<{ matchId: string }> }) {
+  const { matchId } = await params;
+  const m = loadMyMatch(getDb(), loadRiotId(), matchId);
+  if (!m) notFound();
+
+  return (
+    <main className="container">
+      <p>
+        <Link href="/">← 경기 목록</Link>
+      </p>
+
+      <header className={`match-header ${m.win ? "win" : "loss"}`}>
+        <h1>
+          <span className="badge">{m.win ? "승리" : "패배"}</span> {m.champion}
+          {m.opponentChampion && <span className="muted"> vs {m.opponentChampion}</span>}
+        </h1>
+        <p className="muted">
+          {positionName(m.position)} · {queueName(m.queueId)} · {minutesToClock(m.durationMin)} ·{" "}
+          {shortDateTime(m.gameCreation)}
+        </p>
+      </header>
+
+      <section className="stats" aria-label="요약">
+        <Stat label="K / D / A" value={`${m.kills} / ${m.deaths} / ${m.assists}`} sub={`KDA ${m.kda.toFixed(2)}`} />
+        <Stat label="CS" value={String(m.cs)} sub={`분당 ${m.csPerMin.toFixed(1)}`} />
+        <Stat label="시야 점수" value={String(m.visionScore)} sub={`분당 ${m.visionPerMin.toFixed(2)}`} />
+      </section>
+
+      <section>
+        <h2>라인전</h2>
+        {m.opponentChampion ? (
+          <table className="lane-table">
+            <thead>
+              <tr>
+                <th>시점</th>
+                <th>CS 차이</th>
+                <th>골드 차이</th>
+                <th>XP 차이</th>
+              </tr>
+            </thead>
+            <tbody>
+              <LaneRow label="10분" diff={m.laneAt10} />
+              <LaneRow label="15분" diff={m.laneAt15} />
+            </tbody>
+          </table>
+        ) : (
+          <p className="muted">라인 상대가 없는 모드입니다.</p>
+        )}
+        <p className="muted small">모두 나 - {m.opponentChampion ?? "상대"} 기준입니다.</p>
+      </section>
+
+      <section>
+        <h2>골드 리드</h2>
+        <GoldLeadChart data={m.goldLead} hasOpponent={m.opponentChampion !== null} />
+      </section>
+
+      <section>
+        <h2>데스 {m.deathEvents.length}회</h2>
+        {m.deathEvents.length === 0 ? (
+          <p className="muted">한 번도 죽지 않았습니다.</p>
+        ) : (
+          <div className="deaths">
+            <ol className="death-list">
+              {m.deathEvents.map((d) => (
+                <li key={d.timestamp}>
+                  <strong>{minutesToClock(d.timestamp / 60_000)}</strong> {d.killerChampion ?? "포탑·미니언 등"}
+                  {d.assistChampions.length > 0 && (
+                    <span className="muted"> (도움: {d.assistChampions.join(", ")})</span>
+                  )}
+                </li>
+              ))}
+            </ol>
+            <DeathMap deaths={m.deathEvents} />
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}
+
+function Stat({ label, value, sub }: { label: string; value: string; sub: string }) {
+  return (
+    <div className="stat">
+      <div className="muted small">{label}</div>
+      <div className="stat-value">{value}</div>
+      <div className="muted small">{sub}</div>
+    </div>
+  );
+}
+
+function LaneRow({ label, diff }: { label: string; diff: LaneDiff | null }) {
+  if (!diff) {
+    return (
+      <tr>
+        <th>{label}</th>
+        <td colSpan={3} className="muted">
+          경기가 그 전에 끝났습니다.
+        </td>
+      </tr>
+    );
+  }
+  return (
+    <tr>
+      <th>{label}</th>
+      {[diff.cs, diff.gold, diff.xp].map((v, i) => (
+        <td key={i} className={v > 0 ? "plus" : v < 0 ? "minus" : undefined}>
+          {signed(v)}
+        </td>
+      ))}
+    </tr>
+  );
+}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { openDatabase } from "@/lib/db/database";
 import { saveAccount, saveMatch } from "@/lib/db/repository";
-import { loadMyMatches } from "@/lib/matches";
+import { loadMyMatch, loadMyMatches } from "@/lib/matches";
 import account from "../fixtures/riot/account.json";
 import { makeMatch } from "../fixtures/make-match";
 
@@ -22,5 +22,18 @@ describe("loadMyMatches", () => {
     const matches = loadMyMatches(db, riotId);
     expect(matches.map((m) => m.matchId)).toEqual(["KR_2", "KR_1"]);
     expect(matches[0].champion).toBe("Ahri");
+  });
+});
+
+describe("loadMyMatch", () => {
+  it("저장된 경기의 내 지표, 없으면 undefined", () => {
+    const db = openDatabase(":memory:");
+    const { match, timeline } = makeMatch("KR_1");
+    saveMatch(db, match, timeline);
+    expect(loadMyMatch(db, riotId, "KR_1")).toBeUndefined(); // 계정 없음
+
+    saveAccount(db, account);
+    expect(loadMyMatch(db, riotId, "KR_1")?.opponentChampion).toBe("Syndra");
+    expect(loadMyMatch(db, riotId, "KR_404")).toBeUndefined();
   });
 });
