@@ -1,0 +1,81 @@
+import type Anthropic from "@anthropic-ai/sdk";
+import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import { z } from "zod";
+import type { CoachingInput } from "./input";
+
+export const COACH_MODEL = "claude-opus-5-5";
+
+const Point = z.object({
+  title: z.string().describe("한 줄 요약"),
+  detail: z.string().describe("근거가 되는 숫자를 포함한 설명, 1~2문장"),
+});
+
+export const CoachingSchema = z.object({
+  summary: z.string().describe("이 판을 한두 문장으로 정리"),
+  strengths: z.array(Point).describe("잘한 점 1~3개"),
+  weaknesses: z.array(Point).describe("못한 점 1~3개"),
+  nextFocus: Point.describe("다음 판에 신경 쓸 것 딱 1가지"),
+});
+
+export type Coaching = z.infer<typeof CoachingSchema>;
+
+export class CoachingError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "CoachingError";
+  }
+}
+
+export const SYSTEM_PROMPT = `너는 리그 오브 레전드 개인 코치다. 사용자는 자기 경기 한 판의 요약 지표를 JSON으로 보낸다.
+
+- 숫자는 코드로 이미 계산한 값이다. 다시 계산하거나 없는 숫자를 지어내지 말고, 주어진 값만 근거로 해석한다.
+- laneDiffAt10, laneDiffAt15, goldLead.lane은 (나 - 라인 상대), goldLead.team은 (우리 팀 - 상대 팀)이다. null은 데이터가 없다는 뜻이다 (라인 상대가 없는 모드이거나 경기가 그 전에 끝남).
+- 잘한 점과 못한 점은 각각 1~3개. 항목마다 근거가 되는 숫자를 든다.
+- 다음 판에 신경 쓸 것은 딱 1가지. 다음 판에서 바로 해 볼 수 있는 구체적인 행동으로 쓴다.
+- 승패보다 내 플레이에 초점을 둔다. 이긴 판에도 고칠 점이, 진 판에도 잘한 점이 있을 수 있다.
+- 한국어로 짧고 직설적으로 쓴다. CS, 갱, 시야, 합류 같은 롤 용어는 그대로 써도 된다.`;
+
+export function buildUserPrompt(input: CoachingInput): string {
+  return `이번 판 요약 지표입니다.\n\n${JSON.stringify(input, null, 2)}`;
+}
+
+export type CoachClient = Pick<Anthropic, "beta">;
+
+/** 한 판의 요약 지표로 Claude 코칭을 받는다. */
+export async function requestCoaching(
+  client: CoachClient,
+  input: CoachingInput,
+): Promise<{ coaching: Coaching; model: string }> {
+  const response = await client.beta.messages.create({
+    model: COACH_MODEL,
+    max_tokens: 16000,
+    // 안전 분류기가 거절하면 서버가 권장 모델로 다시 시도한다.
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    output_config: { effort: "medium", format: betaZodOutputFormat(CoachingSchema) },
+    system: SYSTEM_PROMPT,
+    messages: [{ role: "user", content: buildUserPrompt(input) }],
+  });
+
+  if (response.stop_reason === "refusal") {
+    throw new CoachingError("Claude가 이 경기 코칭 요청에 답하지 않았습니다.");
+  }
+  if (response.stop_reason === "max_tokens") {
+    throw new CoachingError("코칭 응답이 너무 길어 중간에 끊겼습니다.");
+  }
+  // stop_reason을 먼저 확인해야 하므로 parse() 대신 create() 뒤에 직접 검증한다.
+  const text = response.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
+  const parsed = CoachingSchema.safeParse(safeJson(text));
+  if (!parsed.success) {
+    throw new CoachingError("코칭 응답 형식이 올바르지 않습니다.");
+  }
+  return { coaching: parsed.data, model: response.model };
+}
+
+function safeJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
