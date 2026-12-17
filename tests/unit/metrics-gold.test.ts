@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { goldLeadSeries } from "@/lib/metrics/gold";
-import { makeMatch } from "./fixtures";
+import { makeMatch } from "../fixtures/make-match";
 
 const { match, timeline } = makeMatch("KR_7000000001");
 

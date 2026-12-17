@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { findParticipant, gameMinutes, kda, perMinute, totalCs } from "@/lib/metrics/basic";
 import type { MatchParticipant } from "@/lib/riot/types";
-import { makeMatch } from "./fixtures";
+import { makeMatch } from "../fixtures/make-match";
 
 const { match } = makeMatch("KR_7000000001");
 const me = findParticipant(match, "test-puuid-me");

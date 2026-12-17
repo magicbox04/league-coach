@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { openDatabase } from "@/lib/db/database";
 import { findAccount, getMatch, hasMatch, listMatchIds, saveAccount, saveMatch } from "@/lib/db/repository";
-import { makeMatch } from "./fixtures";
+import { makeMatch } from "../fixtures/make-match";
 
 describe("openDatabase", () => {
   it("파일 DB를 만들고, 다시 열어도 마이그레이션을 두 번 적용하지 않는다", () => {

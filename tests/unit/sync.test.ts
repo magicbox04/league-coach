@@ -4,7 +4,7 @@ import { findAccount, listMatchIds, saveMatch } from "@/lib/db/repository";
 import type { MatchIdsQuery } from "@/lib/riot/client";
 import { syncMatches, type SyncClient } from "@/lib/sync";
 import account from "../fixtures/riot/account.json";
-import { makeMatch } from "./fixtures";
+import { makeMatch } from "../fixtures/make-match";
 
 /** 최신순 matchId 목록을 가진 가짜 Riot 클라이언트. 호출을 기록한다. */
 function fakeClient(allIds: string[], options: { failOn?: string } = {}) {

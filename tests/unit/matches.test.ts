@@ -1,0 +1,26 @@
+import { describe, expect, it } from "vitest";
+import { openDatabase } from "@/lib/db/database";
+import { saveAccount, saveMatch } from "@/lib/db/repository";
+import { loadMyMatches } from "@/lib/matches";
+import account from "../fixtures/riot/account.json";
+import { makeMatch } from "../fixtures/make-match";
+
+const riotId = { gameName: account.gameName, tagLine: account.tagLine };
+
+describe("loadMyMatches", () => {
+  it("동기화 전이면 빈 배열", () => {
+    expect(loadMyMatches(openDatabase(":memory:"), riotId)).toEqual([]);
+  });
+
+  it("최근 경기부터 내 지표를 돌려준다", () => {
+    const db = openDatabase(":memory:");
+    saveAccount(db, account);
+    for (const [id, t] of [["KR_1", 100], ["KR_2", 200]] as const) {
+      const { match, timeline } = makeMatch(id, t);
+      saveMatch(db, match, timeline);
+    }
+    const matches = loadMyMatches(db, riotId);
+    expect(matches.map((m) => m.matchId)).toEqual(["KR_2", "KR_1"]);
+    expect(matches[0].champion).toBe("Ahri");
+  });
+});

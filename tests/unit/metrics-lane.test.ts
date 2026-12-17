@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { findParticipant } from "@/lib/metrics/basic";
 import { findLaneOpponent, frameAt, laneDiffAt } from "@/lib/metrics/lane";
-import { makeMatch } from "./fixtures";
+import { makeMatch } from "../fixtures/make-match";
 
 const { match, timeline } = makeMatch("KR_7000000001");
 const me = findParticipant(match, "test-puuid-me");
