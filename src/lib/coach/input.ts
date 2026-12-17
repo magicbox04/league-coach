@@ -1,5 +1,5 @@
 import { minutesToClock, positionName, queueName } from "@/lib/format";
-import type { GoldPoint, LaneDiff, MatchMetrics } from "@/lib/metrics";
+import type { GoldPoint, LaneDiff, MatchMetrics, PlayerLine, RoleMatchup } from "@/lib/metrics";
 import type { AggregateStats } from "@/lib/metrics/aggregate";
 import { mapZone } from "@/lib/metrics/zone";
 
@@ -13,6 +13,41 @@ function sampleGoldLead(points: GoldPoint[]) {
   return points
     .filter((p) => (p.minute > 0 && Number.isInteger(p.minute / 5)) || p === last)
     .map((p) => ({ minute: p.minute, team: p.teamGoldDiff, lane: p.laneGoldDiff }));
+}
+
+const player = (p: PlayerLine) => ({
+  champion: p.champion,
+  kda: `${p.kills}/${p.deaths}/${p.assists}`,
+  cs: p.cs,
+  gold: p.gold,
+  damageShare: round(p.damageShare, 2),
+  killParticipation: round(p.killParticipation, 2),
+  visionScore: p.visionScore,
+  wardsPlaced: p.wardsPlaced,
+  wardsKilled: p.wardsKilled,
+  controlWards: p.controlWards,
+});
+
+/** 포지션별 우리 팀 대 상대 팀. 차이는 (우리 - 상대) */
+function teamComparison(roles: RoleMatchup[]) {
+  return roles.map((r) => ({
+    position: positionName(r.position),
+    isMe: r.isMe,
+    ally: player(r.ally),
+    enemy: player(r.enemy),
+    diffAt10: lane(r.at10),
+    diffAt15: lane(r.at15),
+    finalGoldDiff: r.goldDiff,
+  }));
+}
+
+/** 원딜 + 서폿 2:2 골드 차이 (우리 - 상대). 둘 중 하나라도 없으면 null */
+export function botLaneGoldDiff(roles: RoleMatchup[]) {
+  const adc = roles.find((r) => r.position === "BOTTOM");
+  const sup = roles.find((r) => r.position === "UTILITY");
+  if (!adc || !sup) return null;
+  const sum = (a: LaneDiff | null, b: LaneDiff | null) => (a && b ? a.gold + b.gold : null);
+  return { at10: sum(adc.at10, sup.at10), at15: sum(adc.at15, sup.at15), final: adc.goldDiff + sup.goldDiff };
 }
 
 /**
@@ -40,6 +75,8 @@ export function buildCoachingInput(m: MatchMetrics, average?: AggregateStats) {
       assists: d.assistChampions,
       zone: d.position ? mapZone(d.position, m.teamId) : null,
     })),
+    teamComparison: teamComparison(m.roles),
+    botLaneGoldDiff: botLaneGoldDiff(m.roles),
     myRecentAverage: average ? summarizeAverage(average) : null,
   };
 }

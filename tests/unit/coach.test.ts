@@ -6,6 +6,8 @@ import { sampleCoaching } from "../fixtures/coaching";
 import { fakeAnthropic } from "../fixtures/fake-anthropic";
 import { makeMatch } from "../fixtures/make-match";
 
+type JsonSchema = { required: string[]; properties: Record<string, { properties: object }> };
+
 const { match, timeline } = makeMatch("KR_7000000001");
 const input = buildCoachingInput(computeMatchMetrics(match, timeline, "test-puuid-me"));
 
@@ -25,6 +27,22 @@ describe("requestCoaching", () => {
     });
     expect(headers.get("anthropic-beta")).toContain("server-side-fallback-2026-07-01");
     expect(body).not.toHaveProperty("thinking");
+    // 책임·라인 판정도 응답 형식에 들어간다
+    const { schema } = (body as { output_config: { format: { schema: JsonSchema } } }).output_config.format;
+    expect(schema.required).toContain("verdict");
+    expect(Object.keys(schema.properties.verdict.properties)).toEqual([
+      "impact",
+      "impactDetail",
+      "decisiveLane",
+      "botLaneGap",
+      "laneDetail",
+    ]);
+  });
+
+  it("판정(verdict)이 빠진 응답은 형식 오류", async () => {
+    const { verdict: _omit, ...noVerdict } = sampleCoaching;
+    const { client } = fakeAnthropic({ text: JSON.stringify(noVerdict) });
+    await expect(requestCoaching(client, input)).rejects.toThrow("형식이 올바르지 않습니다");
   });
 
   it("서버 측 fallback이 없는 모델(Haiku)에는 fallbacks를 보내지 않는다", async () => {

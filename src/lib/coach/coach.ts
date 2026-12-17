@@ -20,8 +20,27 @@ export const Point = z.object({
   detail: z.string().describe("근거가 되는 숫자를 포함한 설명, 1~2문장"),
 });
 
+/** 누가 승패에 더 큰 영향을 줬는지, 어느 라인 차이가 승부를 갈랐는지 */
+export const VerdictSchema = z.object({
+  impact: z
+    .enum(["me", "team", "both", "unclear"])
+    .describe("승패에 더 큰 영향을 준 쪽: me(나), team(팀원), both(비슷함), unclear(근거 부족)"),
+  impactDetail: z.string().describe("그렇게 본 근거, 숫자를 들어 1~2문장"),
+  decisiveLane: z
+    .enum(["TOP", "JUNGLE", "MIDDLE", "BOTTOM", "NONE"])
+    .describe("차이가 가장 크게 벌어져 승부를 가른 포지션. BOTTOM은 원딜+서폿 2:2. 뚜렷하지 않으면 NONE"),
+  botLaneGap: z
+    .enum(["ADC", "SUPPORT", "BOTH"])
+    .nullable()
+    .describe("decisiveLane이 BOTTOM일 때만: 원딜 차이(ADC), 서폿 차이(SUPPORT), 둘 다(BOTH). 아니면 null"),
+  laneDetail: z.string().describe("그 라인 차이의 근거, 숫자를 들어 1~2문장"),
+});
+
+export type Verdict = z.infer<typeof VerdictSchema>;
+
 export const CoachingSchema = z.object({
   summary: z.string().describe("이 판을 한두 문장으로 정리"),
+  verdict: VerdictSchema,
   strengths: z.array(Point).describe("잘한 점 1~3개"),
   weaknesses: z.array(Point).describe("못한 점 1~3개"),
   nextFocus: Point.describe("다음 판에 신경 쓸 것 딱 1가지"),
@@ -41,6 +60,13 @@ export const SYSTEM_PROMPT = `너는 리그 오브 레전드 개인 코치다. �
 - 숫자는 코드로 이미 계산한 값이다. 다시 계산하거나 없는 숫자를 지어내지 말고, 주어진 값만 근거로 해석한다.
 - laneDiffAt10, laneDiffAt15, goldLead.lane은 (나 - 라인 상대), goldLead.team은 (우리 팀 - 상대 팀)이다. null은 데이터가 없다는 뜻이다 (라인 상대가 없는 모드이거나 경기가 그 전에 끝남).
 - myRecentAverage는 이 판을 포함한 최근 내 평균이다 (없으면 null). 이 판이 평소보다 나았는지 못했는지 비교하는 데 쓴다.
+- teamComparison은 포지션별 우리 팀(ally) 대 상대 팀(enemy)이다. isMe가 true인 줄이 나다. diffAt10, diffAt15, finalGoldDiff는 (우리 - 상대)다. damageShare는 팀 딜량 중 비중, killParticipation은 킬 관여율(0~1)이다. botLaneGoldDiff는 원딜+서폿 2:2 골드 차이다. teamComparison이 비어 있으면 포지션이 없는 모드다.
+
+verdict는 이렇게 판정한다.
+- impact: 이 판 승패에 나와 팀원 중 누구의 영향이 컸는지. 진 판이면 누구 탓이 컸는지, 이긴 판이면 누가 이끌었는지다. 내 라인 차이·데스·딜 비중·킬 관여를 다른 포지션의 차이와 견줘 판단한다. 근거가 약하면 unclear, 비슷하면 both로 한다.
+- 팀원 탓이 컸더라도 내가 할 수 있었던 일이 있으면 못한 점과 다음 판에 신경 쓸 것에 쓴다. 팀 탓으로 끝내지 않는다.
+- decisiveLane: 차이가 가장 크게 벌어져 승부에 영향을 준 포지션. 원딜과 서폿은 함께 BOTTOM으로 본다.
+- botLaneGap: decisiveLane이 BOTTOM일 때만 원딜 차이인지 서폿 차이인지 정한다. 원딜은 CS·골드·딜 비중·데스, 서폿은 시야 점수·와드 설치/제거·제어 와드·킬 관여·데스로 본다. BOTTOM이 아니면 null.
 - 잘한 점과 못한 점은 각각 1~3개. 항목마다 근거가 되는 숫자를 든다.
 - 다음 판에 신경 쓸 것은 딱 1가지. 다음 판에서 바로 해 볼 수 있는 구체적인 행동으로 쓴다.
 - 승패보다 내 플레이에 초점을 둔다. 이긴 판에도 고칠 점이, 진 판에도 잘한 점이 있을 수 있다.

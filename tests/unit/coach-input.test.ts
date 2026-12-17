@@ -40,7 +40,55 @@ describe("buildCoachingInput", () => {
     const text = JSON.stringify(input);
     expect(text).not.toContain("puuid");
     expect(text).not.toContain("participantFrames");
-    expect(text.length).toBeLessThan(1500);
+    expect(text.length).toBeLessThan(5000);
+  });
+
+  it("포지션별 양 팀 비교를 반올림해 넣는다", () => {
+    expect(input.teamComparison.map((r) => [r.position, r.isMe])).toEqual([
+      ["탑", false],
+      ["정글", false],
+      ["미드", true],
+      ["원딜", false],
+      ["서폿", false],
+    ]);
+    expect(input.teamComparison[2]).toEqual({
+      position: "미드",
+      isMe: true,
+      ally: {
+        champion: "Ahri",
+        kda: "5/2/6",
+        cs: 210,
+        gold: 10500,
+        damageShare: 0.33,
+        killParticipation: 0.85,
+        visionScore: 25,
+        wardsPlaced: 8,
+        wardsKilled: 2,
+        controlWards: 1,
+      },
+      enemy: expect.objectContaining({ champion: "Syndra", kda: "2/4/3", damageShare: 0.27, killParticipation: 0.5 }),
+      diffAt10: { cs: 10, gold: 500, xp: 300 },
+      diffAt15: { cs: 15, gold: 750, xp: 450 },
+      finalGoldDiff: 1250,
+    });
+  });
+
+  it("바텀 2:2 골드 차이는 원딜과 서폿의 합", () => {
+    const tl = structuredClone(timeline);
+    for (const frame of tl.info.frames) {
+      frame.participantFrames["9"].totalGold += 700; // 상대 원딜
+      frame.participantFrames["5"].totalGold += 200; // 우리 서폿
+    }
+    const bot = buildCoachingInput(computeMatchMetrics(match, tl, "test-puuid-me")).botLaneGoldDiff;
+    expect(bot).toEqual({ at10: -500, at15: -500, final: 0 });
+  });
+
+  it("포지션이 없는 모드면 비교가 비고 바텀 차이는 null", () => {
+    const aram = structuredClone(match);
+    for (const p of aram.info.participants) p.teamPosition = "";
+    const noRoles = buildCoachingInput(computeMatchMetrics(aram, timeline, "test-puuid-me"));
+    expect(noRoles.teamComparison).toEqual([]);
+    expect(noRoles.botLaneGoldDiff).toBeNull();
   });
 
   it("평균이 없으면 myRecentAverage는 null", () => {
