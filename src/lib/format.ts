@@ -28,6 +28,9 @@ export function signed(value: number, digits = 0): string {
   return value > 0 ? `+${text}` : value < 0 ? `-${text}` : text;
 }
 
+/** 0~1 → "67%" */
+export const percent = (ratio: number) => `${Math.round(ratio * 100)}%`;
+
 /** 분(소수) → "m:ss" */
 export function minutesToClock(minutes: number): string {
   const total = Math.round(minutes * 60);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { minutesToClock, positionName, queueName, shortDateTime, signed } from "@/lib/format";
+import { minutesToClock, percent, positionName, queueName, shortDateTime, signed } from "@/lib/format";
 
 describe("format", () => {
   it("큐 이름", () => {
@@ -16,6 +16,11 @@ describe("format", () => {
     expect(signed(500)).toBe("+500");
     expect(signed(-12.34, 1)).toBe("-12.3");
     expect(signed(0)).toBe("0");
+  });
+
+  it("퍼센트", () => {
+    expect(percent(2 / 3)).toBe("67%");
+    expect(percent(0)).toBe("0%");
   });
 
   it("분 → m:ss", () => {

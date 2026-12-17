@@ -291,3 +291,24 @@ h2 {
 .coach-request p {
   margin: 8px 0 0;
 }
+
+.top-nav {
+  display: flex;
+  gap: 20px;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 14px 24px 0;
+}
+
+.top-nav a {
+  text-decoration: none;
+  color: var(--muted);
+}
+
+.top-nav a:hover {
+  color: var(--fg);
+}
+
+.stats-table td:first-child {
+  font-weight: 600;
+}
