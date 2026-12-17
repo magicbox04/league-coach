@@ -7,26 +7,39 @@ export class ConfigError extends Error {
 
 type Env = Record<string, string | undefined>;
 
-export interface RiotConfig {
-  apiKey: string;
-  platform: string;
+export interface RiotId {
   gameName: string;
   tagLine: string;
 }
 
-const RIOT_VARS = ["RIOT_API_KEY", "RIOT_PLATFORM", "RIOT_GAME_NAME", "RIOT_TAG_LINE"] as const;
+export interface RiotConfig extends RiotId {
+  apiKey: string;
+  platform: string;
+}
 
 /** 빠진 변수는 이름만 알려 주고 값은 메시지에 넣지 않는다. */
-export function loadRiotConfig(env: Env = process.env): RiotConfig {
-  const missing = RIOT_VARS.filter((name) => !env[name]?.trim());
+function requireVars<const K extends string>(env: Env, names: readonly K[]): Record<K, string> {
+  const missing = names.filter((name) => !env[name]?.trim());
   if (missing.length > 0) {
     throw new ConfigError(`.env에 다음 값이 없습니다: ${missing.join(", ")}`);
   }
+  return Object.fromEntries(names.map((name) => [name, env[name]!.trim()])) as Record<K, string>;
+}
+
+/** 화면에서 내 경기를 고를 때 쓴다. API 키는 필요 없다. */
+export function loadRiotId(env: Env = process.env): RiotId {
+  const vars = requireVars(env, ["RIOT_GAME_NAME", "RIOT_TAG_LINE"]);
+  return { gameName: vars.RIOT_GAME_NAME, tagLine: vars.RIOT_TAG_LINE };
+}
+
+/** Riot API를 부를 때 쓴다. */
+export function loadRiotConfig(env: Env = process.env): RiotConfig {
+  const vars = requireVars(env, ["RIOT_API_KEY", "RIOT_PLATFORM", "RIOT_GAME_NAME", "RIOT_TAG_LINE"]);
   return {
-    apiKey: env.RIOT_API_KEY!.trim(),
-    platform: env.RIOT_PLATFORM!.trim(),
-    gameName: env.RIOT_GAME_NAME!.trim(),
-    tagLine: env.RIOT_TAG_LINE!.trim(),
+    apiKey: vars.RIOT_API_KEY,
+    platform: vars.RIOT_PLATFORM,
+    gameName: vars.RIOT_GAME_NAME,
+    tagLine: vars.RIOT_TAG_LINE,
   };
 }
 

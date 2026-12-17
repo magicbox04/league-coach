@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ConfigError, databasePath, loadRiotConfig } from "@/lib/config";
+import { ConfigError, databasePath, loadRiotConfig, loadRiotId } from "@/lib/config";
 
 const full = {
   RIOT_API_KEY: " RGAPI-test-key-not-real ",
@@ -29,6 +29,19 @@ describe("loadRiotConfig", () => {
     expect(error).toBeInstanceOf(ConfigError);
     expect(String(error)).toContain("RIOT_GAME_NAME, RIOT_TAG_LINE");
     expect(String(error)).not.toContain("RGAPI");
+  });
+});
+
+describe("loadRiotId", () => {
+  it("API 키 없이도 Riot ID만 읽는다", () => {
+    expect(loadRiotId({ RIOT_GAME_NAME: "테스트 소환사", RIOT_TAG_LINE: "KR1" })).toEqual({
+      gameName: "테스트 소환사",
+      tagLine: "KR1",
+    });
+  });
+
+  it("Riot ID가 없으면 ConfigError", () => {
+    expect(() => loadRiotId({})).toThrow(ConfigError);
   });
 });
 
