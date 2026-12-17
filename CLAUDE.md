@@ -16,7 +16,7 @@
 - `npm run typecheck`: 타입 체크
 - `npm test`: 유닛 테스트
 - `CHROME_PATH=/usr/bin/google-chrome npm run test:e2e`: E2E 테스트 (시스템 Chrome 사용 시)
-- Windows(이 PC): `CHROME_PATH="C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" npm run test:e2e` (Playwright 번들 브라우저 미설치, Edge 사용)
+- Windows(이 PC): `CHROME_PATH="C:/Program Files (x86)/Google/Chrome/Application/chrome.exe" npm run test:e2e` (Playwright 번들 브라우저 대신 시스템 Chrome 사용)
 
 ## 구조
 - `src/lib/riot/`: Riot API 클라이언트 (account-v1, match-v5, timeline)
