@@ -6,6 +6,7 @@ import {
   saveMatch,
   saveWeeklyReport,
 } from "../../src/lib/db/repository";
+import { COACHING_PROMPT_VERSION } from "../../src/lib/coach/coach";
 import { parseItemCatalog } from "../../src/lib/riot/items";
 import { parseWeekKey } from "../../src/lib/weekly";
 import { sampleCoaching, sampleWeeklyReport } from "../fixtures/coaching";
@@ -22,7 +23,7 @@ const DAY = 24 * HOUR;
  * E2E 서버가 읽을 DB에 픽스처 경기 3판을 넣는다.
  * - KR_7000000001: 2025-12-06(토) Ahri vs Syndra 승, 저장된 AI 코칭 있음
  * - KR_7000000002: 같은 날 Ahri vs Syndra 패
- * - KR_7000000003: 한 주 전 Orianna vs Zed 승
+ * - KR_7000000003: 한 주 전 Orianna vs Zed 승, 예전 프롬프트 버전으로 만든 코칭 있음
  * 2025-12-01 주에는 저장된 AI 주간 리포트가 있고, 2025-11-24 주에는 없다.
  * 픽스처 패치(16.24)의 아이템 정보를 미리 넣어 서버가 Data Dragon을 부르지 않게 한다.
  * 웹 서버가 globalSetup보다 먼저 떠서 DB를 열고 있으므로, 파일을 지우지 않고 비운 뒤 채운다.
@@ -42,7 +43,10 @@ export default function globalSetup() {
   win2.match.info.participants[7].championName = "Zed";
 
   for (const { match, timeline } of [win1, loss, win2]) saveMatch(db, match, timeline);
-  saveCoaching(db, "KR_7000000001", sampleCoaching, "claude-sonnet-5-5");
+  const coaching = { coaching: sampleCoaching, model: "claude-sonnet-5-5", createdAt: base };
+  saveCoaching(db, "KR_7000000001", { ...coaching, promptVersion: COACHING_PROMPT_VERSION });
+  // 예전 프롬프트로 만든 코칭: 다시 분석 버튼이 보여야 한다
+  saveCoaching(db, "KR_7000000003", { ...coaching, promptVersion: COACHING_PROMPT_VERSION - 1 });
   saveItemCatalog(db, "16.24", parseItemCatalog(ddragonItems));
   saveWeeklyReport(db, parseWeekKey("2025-12-01")!, {
     report: sampleWeeklyReport,

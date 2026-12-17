@@ -48,6 +48,10 @@ const MIGRATIONS = [
     fetched_at  INTEGER NOT NULL
   );
   `,
+  `
+  -- 이 컬럼 전에 만든 코칭은 1
+  ALTER TABLE coachings ADD COLUMN prompt_version INTEGER NOT NULL DEFAULT 1;
+  `,
 ];
 
 export function openDatabase(path: string): DatabaseSync {

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { loadRiotId } from "@/lib/config";
+import { isOutdated } from "@/lib/coach/service";
 import { getCoaching } from "@/lib/db/repository";
 import { ensureMatchItemCatalog } from "@/lib/item-catalog";
 import { minutesToClock, positionName, queueName, shortDateTime, signed } from "@/lib/format";
@@ -79,7 +80,17 @@ export default async function MatchPage({ params }: { params: Promise<{ matchId:
 
       <section>
         <h2>AI 코칭</h2>
-        {coaching ? <CoachingView stored={coaching} win={m.win} /> : <AiRequestButton url={`/api/matches/${m.matchId}/coach`} label="AI 코칭 받기" />}
+        {coaching && isOutdated(coaching) && (
+          <div className="notice small">
+            <p>예전 판정 기준으로 만든 코칭입니다. 다시 분석하면 지금 기준으로 새로 받습니다 (한 번 요청 비용이 듭니다).</p>
+            <AiRequestButton url={`/api/matches/${m.matchId}/coach`} label="다시 분석" />
+          </div>
+        )}
+        {coaching ? (
+          <CoachingView stored={coaching} win={m.win} />
+        ) : (
+          <AiRequestButton url={`/api/matches/${m.matchId}/coach`} label="AI 코칭 받기" />
+        )}
       </section>
 
       <section>

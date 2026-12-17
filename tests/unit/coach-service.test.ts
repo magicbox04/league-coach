@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { CoachClient } from "@/lib/coach/coach";
-import { getOrCreateCoaching } from "@/lib/coach/service";
+import { COACHING_PROMPT_VERSION, type CoachClient } from "@/lib/coach/coach";
+import { getOrCreateCoaching, isOutdated } from "@/lib/coach/service";
 import { openDatabase } from "@/lib/db/database";
-import { getCoaching, saveMatch } from "@/lib/db/repository";
+import { getCoaching, saveCoaching, saveMatch } from "@/lib/db/repository";
 import { computeMatchMetrics } from "@/lib/metrics";
 import { sampleCoaching } from "../fixtures/coaching";
 import { makeMatch } from "../fixtures/make-match";
@@ -35,7 +35,12 @@ describe("getOrCreateCoaching", () => {
   it("처음에는 Claude에 요청하고 결과를 DB에 저장한다", async () => {
     const { db, metrics, client, calls } = setup();
     const result = await getOrCreateCoaching(db, client, metrics, { now: () => 1234 });
-    expect(result).toEqual({ coaching: sampleCoaching, model: "claude-sonnet-5-5", createdAt: 1234 });
+    expect(result).toEqual({
+      coaching: sampleCoaching,
+      model: "claude-sonnet-5-5",
+      createdAt: 1234,
+      promptVersion: COACHING_PROMPT_VERSION,
+    });
     expect(calls()).toBe(1);
     expect(getCoaching(db, metrics.matchId)).toEqual(result);
   });
@@ -45,6 +50,21 @@ describe("getOrCreateCoaching", () => {
     await getOrCreateCoaching(db, client, metrics);
     await getOrCreateCoaching(db, client, metrics);
     expect(calls()).toBe(1);
+  });
+
+  it("예전 프롬프트 버전으로 만든 코칭은 다시 받아 덮어쓴다", async () => {
+    const { db, metrics, client, calls } = setup();
+    saveCoaching(db, metrics.matchId, {
+      coaching: { ...sampleCoaching, summary: "예전 코칭" },
+      model: "claude-sonnet-5-5",
+      createdAt: 1,
+      promptVersion: COACHING_PROMPT_VERSION - 1,
+    });
+    expect(isOutdated(getCoaching(db, metrics.matchId)!)).toBe(true);
+    const result = await getOrCreateCoaching(db, client, metrics, { now: () => 99 });
+    expect(calls()).toBe(1);
+    expect(result).toMatchObject({ coaching: sampleCoaching, createdAt: 99, promptVersion: COACHING_PROMPT_VERSION });
+    expect(isOutdated(getCoaching(db, metrics.matchId)!)).toBe(false);
   });
 
   it("동시에 두 번 요청해도 Claude는 한 번만 부른다", async () => {

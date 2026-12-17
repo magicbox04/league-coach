@@ -75,19 +75,30 @@ export interface StoredCoaching {
   coaching: Coaching;
   model: string;
   createdAt: number;
+  /** 만들 때 쓴 프롬프트 버전 (COACHING_PROMPT_VERSION) */
+  promptVersion: number;
 }
 
 export function getCoaching(db: DatabaseSync, matchId: string): StoredCoaching | undefined {
   const row = db
-    .prepare("SELECT model, coaching_json, created_at FROM coachings WHERE match_id = ?")
-    .get(matchId) as { model: string; coaching_json: string; created_at: number } | undefined;
-  return row && { coaching: JSON.parse(row.coaching_json), model: row.model, createdAt: row.created_at };
+    .prepare("SELECT model, coaching_json, created_at, prompt_version FROM coachings WHERE match_id = ?")
+    .get(matchId) as
+    | { model: string; coaching_json: string; created_at: number; prompt_version: number }
+    | undefined;
+  return (
+    row && {
+      coaching: JSON.parse(row.coaching_json),
+      model: row.model,
+      createdAt: row.created_at,
+      promptVersion: row.prompt_version,
+    }
+  );
 }
 
-export function saveCoaching(db: DatabaseSync, matchId: string, coaching: Coaching, model: string, now = Date.now()): void {
+export function saveCoaching(db: DatabaseSync, matchId: string, stored: StoredCoaching): void {
   db.prepare(
-    "INSERT OR REPLACE INTO coachings (match_id, model, coaching_json, created_at) VALUES (?, ?, ?, ?)",
-  ).run(matchId, model, JSON.stringify(coaching), now);
+    "INSERT OR REPLACE INTO coachings (match_id, model, coaching_json, created_at, prompt_version) VALUES (?, ?, ?, ?, ?)",
+  ).run(matchId, stored.model, JSON.stringify(stored.coaching), stored.createdAt, stored.promptVersion);
 }
 
 export interface StoredWeeklyReport {
