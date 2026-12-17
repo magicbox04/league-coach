@@ -12,6 +12,7 @@ import { CoachingView } from "./coaching-view";
 import { DeathMap } from "./death-map";
 import { GoldLeadChart } from "./gold-lead-chart";
 import { NumberVerdictView, VERDICT_NOTE } from "./number-verdict-view";
+import { BotLaneView } from "./bot-lane-view";
 import { RoleTable } from "./role-table";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +25,7 @@ export default async function MatchPage({ params }: { params: Promise<{ matchId:
   if (!m) notFound();
   const coaching = getCoaching(db, matchId);
   const avg = loadMyAverage(db, riotId);
-  const verdict = numberVerdict(m.roles, m.win);
+  const verdict = numberVerdict(m.roles, m.win, m.botLane);
 
   return (
     <main className="container">
@@ -68,7 +69,7 @@ export default async function MatchPage({ params }: { params: Promise<{ matchId:
       {verdict && (
         <section>
           <h2>누구 차이였나</h2>
-          <NumberVerdictView v={verdict} win={m.win} />
+          <NumberVerdictView v={verdict} win={m.win} botLane={m.botLane} />
           <p className="muted small">{VERDICT_NOTE}</p>
         </section>
       )}
@@ -116,6 +117,13 @@ export default async function MatchPage({ params }: { params: Promise<{ matchId:
           <p className="muted small">
             골드 차이는 우리 - 상대, 딜 비중·킬 관여·시야는 우리 / 상대입니다. 시야 · 와드는 시야 점수 · 와드 설치 수.
           </p>
+        </section>
+      )}
+
+      {m.botLane && (
+        <section>
+          <h2>바텀 라인전</h2>
+          <BotLaneView lane={m.botLane} />
         </section>
       )}
 

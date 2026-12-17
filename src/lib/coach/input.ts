@@ -1,5 +1,6 @@
 import { minutesToClock, positionName, queueName } from "@/lib/format";
-import type { GoldPoint, LaneDiff, MatchMetrics, PlayerLine, RoleMatchup } from "@/lib/metrics";
+import type { BotLaneAnalysis, GoldPoint, LaneDiff, MatchMetrics, PlayerLine, RoleMatchup } from "@/lib/metrics";
+import type { DuoReport } from "@/lib/metrics/bot-lane";
 import type { AggregateStats } from "@/lib/metrics/aggregate";
 import { mapZone } from "@/lib/metrics/zone";
 
@@ -50,6 +51,25 @@ export function botLaneGoldDiff(roles: RoleMatchup[]) {
   return { at10: sum(adc.at10, sup.at10), at15: sum(adc.at15, sup.at15), final: adc.goldDiff + sup.goldDiff };
 }
 
+const duo = (d: DuoReport) => ({
+  adc: d.adc,
+  support: d.support,
+  deaths: d.deaths.map((x) => ({
+    time: minutesToClock(x.timestamp / 60_000),
+    victim: x.victim,
+    owner: x.owner,
+    killer: x.killer,
+  })),
+  adcCsDiff: d.adcCsDiff,
+  csDiffWhileSupportDown: d.csDiffWhileSupportDown,
+  supportWardsPlaced: d.supportWardsPlaced,
+  supportWardsKilled: d.supportWardsKilled,
+  fault: { adc: round(d.fault.adc, 1), support: round(d.fault.support, 1) },
+  blame: d.blame,
+});
+
+const botLane = (b: BotLaneAnalysis | null) => b && { untilMin: b.untilMin, ally: duo(b.ally), enemy: duo(b.enemy) };
+
 /**
  * Claude에 보낼 요약 지표. 원본 match/timeline JSON은 넣지 않는다.
  * 차이 값은 모두 (나 - 라인 상대), 골드 리드는 (우리 팀 - 상대 팀).
@@ -77,6 +97,7 @@ export function buildCoachingInput(m: MatchMetrics, average?: AggregateStats) {
     })),
     teamComparison: teamComparison(m.roles),
     botLaneGoldDiff: botLaneGoldDiff(m.roles),
+    botLane: botLane(m.botLane),
     myRecentAverage: average ? summarizeAverage(average) : null,
   };
 }

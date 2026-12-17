@@ -53,6 +53,9 @@ export interface TimelineEvent {
   victimId?: number;
   assistingParticipantIds?: number[];
   position?: { x: number; y: number };
+  /** WARD_PLACED: 와드를 놓은 선수 */
+  creatorId?: number;
+  wardType?: string;
 }
 
 export interface TimelineDto {

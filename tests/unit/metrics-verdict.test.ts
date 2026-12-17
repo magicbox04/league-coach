@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { BotLaneAnalysis, DuoReport } from "@/lib/metrics/bot-lane";
 import { POSITIONS, type RoleMatchup } from "@/lib/metrics/roles";
 import { numberVerdict } from "@/lib/metrics/verdict";
 
@@ -15,6 +16,11 @@ function roles(at15: Gold, mePosition: RoleMatchup["position"] = "BOTTOM", final
     at15: { minute: 15, cs: 0, gold: at15[i], xp: 0 },
     goldDiff: final?.[i] ?? 0,
   }));
+}
+
+function botLane(blame: DuoReport["blame"]): BotLaneAnalysis {
+  const duo = { blame } as DuoReport;
+  return { untilMin: 15, ally: duo, enemy: duo };
 }
 
 describe("numberVerdict", () => {
@@ -65,6 +71,27 @@ describe("numberVerdict", () => {
     const none = roles([0, 0, 0, 0, 0], "BOTTOM", [0, 0, 0, 900, 0]).map((r) => ({ ...r, at10: null, at15: null }));
     const v = numberVerdict(none, true)!;
     expect([v.basis, v.decisiveLane, v.impact]).toEqual(["final", "BOTTOM", "me"]);
+  });
+
+  it("진 판의 바텀 차이는 골드보다 라인전 책임 분석을 따른다", () => {
+    // 원딜 골드가 더 밀렸지만 서폿이 먼저 죽어 생긴 차이
+    const v = numberVerdict(roles([0, 0, 0, -2000, -500]), false, botLane("SUPPORT"))!;
+    expect([v.decisiveLane, v.botLaneGap, v.botLaneByFault]).toEqual(["BOTTOM", "SUPPORT", true]);
+    // 원딜인 나는 골드로는 가장 크게 밀렸지만 서폿 몫이 컸다
+    expect(v.impact).toBe("team");
+    expect(numberVerdict(roles([0, 0, 0, -2000, -500]), false, botLane("BOTH"))!.impact).toBe("both");
+    // 내가 서폿이고 서폿 책임이면 내 몫
+    expect(numberVerdict(roles([0, 0, 0, -2000, -500], "UTILITY"), false, botLane("SUPPORT"))!.impact).toBe("me");
+  });
+
+  it("책임이 뚜렷하지 않거나 이긴 판이면 골드로 정한다", () => {
+    const even = numberVerdict(roles([0, 0, 0, -2000, -500]), false, botLane("EVEN"))!;
+    expect([even.botLaneGap, even.botLaneByFault, even.impact]).toEqual(["ADC", false, "me"]);
+    const won = numberVerdict(roles([0, 0, 0, 2000, 500]), true, botLane("SUPPORT"))!;
+    expect([won.botLaneGap, won.botLaneByFault]).toEqual(["ADC", false]);
+    // 바텀이 승부를 가르지 않았으면 책임 분석은 쓰지 않는다
+    const top = numberVerdict(roles([-3000, 0, 0, -600, 0]), false, botLane("SUPPORT"))!;
+    expect([top.decisiveLane, top.botLaneGap, top.impact]).toEqual(["TOP", null, "both"]);
   });
 
   it("포지션이 없는 모드면 null", () => {

@@ -42,6 +42,12 @@ test.describe("경기 상세", () => {
     await expect(mid).toContainText("33% / 27%");
     await expect(roles.locator("tbody tr").nth(3)).toContainText("Jinx");
 
+    // 픽스처에는 라인전 바텀 데스가 없다
+    const bot = page.getByRole("table", { name: "바텀 라인전" });
+    await expect(bot.locator("tbody tr").first()).toContainText("Jinx · Lulu");
+    await expect(bot.locator("tbody tr").first()).toContainText("뚜렷하지 않음");
+    await expect(bot.locator("tbody tr").nth(1)).toContainText("Caitlyn · Thresh");
+
     await expect(page.getByLabel("골드 리드 그래프").locator(".recharts-line")).toHaveCount(2);
 
     await expect(page.getByRole("heading", { name: "데스 2회" })).toBeVisible();

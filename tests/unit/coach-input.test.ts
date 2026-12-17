@@ -83,12 +83,33 @@ describe("buildCoachingInput", () => {
     expect(bot).toEqual({ at10: -500, at15: -500, final: 0 });
   });
 
+  it("바텀 라인전 분석을 데스 시각과 반올림한 책임 점수로 넣는다", () => {
+    const tl = structuredClone(timeline);
+    tl.info.frames[6].events.push(
+      { type: "CHAMPION_KILL", timestamp: 300_000, victimId: 5, killerId: 10, assistingParticipantIds: [9] },
+      { type: "CHAMPION_KILL", timestamp: 315_000, victimId: 4, killerId: 9, assistingParticipantIds: [10] },
+    );
+    const bot = buildCoachingInput(computeMatchMetrics(match, tl, "test-puuid-me")).botLane;
+    expect(bot?.untilMin).toBe(15);
+    expect(bot?.ally).toMatchObject({
+      adc: "Jinx",
+      support: "Lulu",
+      deaths: [
+        { time: "5:00", victim: "SUPPORT", owner: "SUPPORT", killer: "Thresh" },
+        { time: "5:15", victim: "ADC", owner: "SUPPORT", killer: "Caitlyn" },
+      ],
+      fault: { adc: 0, support: 2 },
+      blame: "SUPPORT",
+    });
+  });
+
   it("포지션이 없는 모드면 비교가 비고 바텀 차이는 null", () => {
     const aram = structuredClone(match);
     for (const p of aram.info.participants) p.teamPosition = "";
     const noRoles = buildCoachingInput(computeMatchMetrics(aram, timeline, "test-puuid-me"));
     expect(noRoles.teamComparison).toEqual([]);
     expect(noRoles.botLaneGoldDiff).toBeNull();
+    expect(noRoles.botLane).toBeNull();
   });
 
   it("평균이 없으면 myRecentAverage는 null", () => {
