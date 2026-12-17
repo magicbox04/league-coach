@@ -17,6 +17,7 @@
   "info": {
     "gameCreation": 1765000000000,
     "gameDuration": 1500,
+    "gameVersion": "16.24.846.9498",
     "queueId": 420,
     "participants": [
       {
@@ -36,7 +37,14 @@
         "totalDamageDealtToChampions": 10000,
         "wardsPlaced": 10,
         "wardsKilled": 2,
-        "detectorWardsPlaced": 1
+        "detectorWardsPlaced": 1,
+        "item0": 1055,
+        "item1": 0,
+        "item2": 0,
+        "item3": 0,
+        "item4": 0,
+        "item5": 0,
+        "item6": 3340
       },
       {
         "puuid": "test-puuid-2",
@@ -55,7 +63,14 @@
         "totalDamageDealtToChampions": 10000,
         "wardsPlaced": 10,
         "wardsKilled": 2,
-        "detectorWardsPlaced": 1
+        "detectorWardsPlaced": 1,
+        "item0": 1055,
+        "item1": 0,
+        "item2": 0,
+        "item3": 0,
+        "item4": 0,
+        "item5": 0,
+        "item6": 3340
       },
       {
         "puuid": "test-puuid-me",
@@ -74,7 +89,14 @@
         "totalDamageDealtToChampions": 20000,
         "wardsPlaced": 8,
         "wardsKilled": 2,
-        "detectorWardsPlaced": 1
+        "detectorWardsPlaced": 1,
+        "item0": 1055,
+        "item1": 0,
+        "item2": 0,
+        "item3": 0,
+        "item4": 0,
+        "item5": 0,
+        "item6": 3340
       },
       {
         "puuid": "test-puuid-4",
@@ -93,7 +115,14 @@
         "totalDamageDealtToChampions": 10000,
         "wardsPlaced": 10,
         "wardsKilled": 2,
-        "detectorWardsPlaced": 1
+        "detectorWardsPlaced": 1,
+        "item0": 6672,
+        "item1": 3031,
+        "item2": 1055,
+        "item3": 0,
+        "item4": 0,
+        "item5": 0,
+        "item6": 3340
       },
       {
         "puuid": "test-puuid-5",
@@ -112,7 +141,14 @@
         "totalDamageDealtToChampions": 10000,
         "wardsPlaced": 10,
         "wardsKilled": 2,
-        "detectorWardsPlaced": 1
+        "detectorWardsPlaced": 1,
+        "item0": 1055,
+        "item1": 0,
+        "item2": 0,
+        "item3": 0,
+        "item4": 0,
+        "item5": 0,
+        "item6": 3340
       },
       {
         "puuid": "test-puuid-6",
@@ -131,7 +167,14 @@
         "totalDamageDealtToChampions": 10000,
         "wardsPlaced": 10,
         "wardsKilled": 2,
-        "detectorWardsPlaced": 1
+        "detectorWardsPlaced": 1,
+        "item0": 1055,
+        "item1": 0,
+        "item2": 0,
+        "item3": 0,
+        "item4": 0,
+        "item5": 0,
+        "item6": 3340
       },
       {
         "puuid": "test-puuid-7",
@@ -150,7 +193,14 @@
         "totalDamageDealtToChampions": 10000,
         "wardsPlaced": 10,
         "wardsKilled": 2,
-        "detectorWardsPlaced": 1
+        "detectorWardsPlaced": 1,
+        "item0": 1055,
+        "item1": 0,
+        "item2": 0,
+        "item3": 0,
+        "item4": 0,
+        "item5": 0,
+        "item6": 3340
       },
       {
         "puuid": "test-puuid-opp",
@@ -169,7 +219,14 @@
         "totalDamageDealtToChampions": 15000,
         "wardsPlaced": 10,
         "wardsKilled": 2,
-        "detectorWardsPlaced": 1
+        "detectorWardsPlaced": 1,
+        "item0": 1055,
+        "item1": 0,
+        "item2": 0,
+        "item3": 0,
+        "item4": 0,
+        "item5": 0,
+        "item6": 3340
       },
       {
         "puuid": "test-puuid-9",
@@ -188,7 +245,14 @@
         "totalDamageDealtToChampions": 10000,
         "wardsPlaced": 10,
         "wardsKilled": 2,
-        "detectorWardsPlaced": 1
+        "detectorWardsPlaced": 1,
+        "item0": 6672,
+        "item1": 3031,
+        "item2": 1055,
+        "item3": 0,
+        "item4": 0,
+        "item5": 0,
+        "item6": 3340
       },
       {
         "puuid": "test-puuid-10",
@@ -207,7 +271,14 @@
         "totalDamageDealtToChampions": 10000,
         "wardsPlaced": 10,
         "wardsKilled": 2,
-        "detectorWardsPlaced": 1
+        "detectorWardsPlaced": 1,
+        "item0": 1055,
+        "item1": 0,
+        "item2": 0,
+        "item3": 0,
+        "item4": 0,
+        "item5": 0,
+        "item6": 3340
       }
     ]
   }

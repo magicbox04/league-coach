@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { openDatabase } from "@/lib/db/database";
-import { getItemCatalog, saveItemCatalog } from "@/lib/db/repository";
-import { ensureItemCatalog } from "@/lib/item-catalog";
+import { getItemCatalog, saveItemCatalog, saveMatch } from "@/lib/db/repository";
+import { ensureItemCatalog, ensureMatchItemCatalog } from "@/lib/item-catalog";
 import { fetchItemCatalog, parseItemCatalog, patchOf } from "@/lib/riot/items";
 import ddragonItems from "../fixtures/ddragon/item.json";
+import { makeMatch } from "../fixtures/make-match";
 
 /** Data Dragon 대신 응답하는 가짜 fetch. 받은 주소를 기록한다. */
 function fakeDdragon(versions = ["16.25.1", "16.24.1", "16.23.1"]) {
@@ -61,5 +62,23 @@ describe("아이템 정보", () => {
     const db = openDatabase(":memory:");
     saveItemCatalog(db, "16.24", { "3031": { name: "무한의 대검", legendary: true } });
     expect([...getItemCatalog(db, "16.24")!]).toEqual([[3031, { name: "무한의 대검", legendary: true }]]);
+  });
+});
+
+describe("ensureMatchItemCatalog", () => {
+  it("경기 패치의 아이템 정보를 준비하고, 버전이 없거나 경기가 없으면 아무것도 받지 않는다", async () => {
+    const db = openDatabase(":memory:");
+    const { match, timeline } = makeMatch("KR_1");
+    saveMatch(db, match, timeline);
+    const old = makeMatch("KR_OLD");
+    delete old.match.info.gameVersion;
+    saveMatch(db, old.match, old.timeline);
+
+    const { fetchFn, urls } = fakeDdragon();
+    await ensureMatchItemCatalog(db, "KR_OLD", fetchFn);
+    await ensureMatchItemCatalog(db, "KR_404", fetchFn);
+    expect(urls).toEqual([]);
+    await ensureMatchItemCatalog(db, "KR_1", fetchFn);
+    expect(getItemCatalog(db, "16.24")).toBeDefined();
   });
 });

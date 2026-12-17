@@ -1,8 +1,20 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { RiotId } from "./config";
-import { findAccount, getMatch, listMatchIds } from "./db/repository";
+import { findAccount, getItemCatalog, getMatch, listMatchIds } from "./db/repository";
 import { computeMatchMetrics, type MatchMetrics } from "./metrics";
 import { aggregate, type AggregateStats } from "./metrics/aggregate";
+import { patchOf, type ItemCatalog } from "./riot/items";
+
+/** 패치별 아이템 정보를 DB에서 읽되, 같은 패치는 한 번만 읽는다 */
+function catalogReader(db: DatabaseSync) {
+  const cache = new Map<string, ItemCatalog | undefined>();
+  return (gameVersion: string | undefined) => {
+    if (!gameVersion) return undefined;
+    const patch = patchOf(gameVersion);
+    if (!cache.has(patch)) cache.set(patch, getItemCatalog(db, patch));
+    return cache.get(patch);
+  };
+}
 
 /** 이보다 적은 판으로는 평균을 보여 주지 않는다. */
 export const MIN_GAMES_FOR_AVERAGE = 3;
@@ -11,9 +23,12 @@ export const MIN_GAMES_FOR_AVERAGE = 3;
 export function loadMyMatches(db: DatabaseSync, riotId: RiotId, limit = 20): MatchMetrics[] {
   const account = findAccount(db, riotId.gameName, riotId.tagLine);
   if (!account) return [];
+  const catalogFor = catalogReader(db);
   return listMatchIds(db, limit).flatMap((matchId) => {
     const stored = getMatch(db, matchId);
-    return stored ? [computeMatchMetrics(stored.match, stored.timeline, account.puuid)] : [];
+    if (!stored) return [];
+    const { match, timeline } = stored;
+    return [computeMatchMetrics(match, timeline, account.puuid, catalogFor(match.info.gameVersion))];
   });
 }
 
@@ -22,7 +37,8 @@ export function loadMyMatch(db: DatabaseSync, riotId: RiotId, matchId: string): 
   const account = findAccount(db, riotId.gameName, riotId.tagLine);
   const stored = getMatch(db, matchId);
   if (!account || !stored) return undefined;
-  return computeMatchMetrics(stored.match, stored.timeline, account.puuid);
+  const catalog = catalogReader(db)(stored.match.info.gameVersion);
+  return computeMatchMetrics(stored.match, stored.timeline, account.puuid, catalog);
 }
 
 /** 최근 limit판의 내 평균. 판 수가 MIN_GAMES_FOR_AVERAGE보다 적으면 undefined. */

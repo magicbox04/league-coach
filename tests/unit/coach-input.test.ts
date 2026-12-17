@@ -65,6 +65,7 @@ describe("buildCoachingInput", () => {
         wardsPlaced: 8,
         wardsKilled: 2,
         controlWards: 1,
+        coreItems: [], // 아이템 정보 없이 계산
       },
       enemy: expect.objectContaining({ champion: "Syndra", kda: "2/4/3", damageShare: 0.27, killParticipation: 0.5 }),
       diffAt10: { cs: 10, gold: 500, xp: 300 },

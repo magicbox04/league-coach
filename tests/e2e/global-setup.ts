@@ -1,8 +1,16 @@
 import { openDatabase } from "../../src/lib/db/database";
-import { saveAccount, saveCoaching, saveMatch, saveWeeklyReport } from "../../src/lib/db/repository";
+import {
+  saveAccount,
+  saveCoaching,
+  saveItemCatalog,
+  saveMatch,
+  saveWeeklyReport,
+} from "../../src/lib/db/repository";
+import { parseItemCatalog } from "../../src/lib/riot/items";
 import { parseWeekKey } from "../../src/lib/weekly";
 import { sampleCoaching, sampleWeeklyReport } from "../fixtures/coaching";
 import { makeMatch } from "../fixtures/make-match";
+import ddragonItems from "../fixtures/ddragon/item.json" with { type: "json" };
 import account from "../fixtures/riot/account.json" with { type: "json" };
 
 export const E2E_DB_PATH = ".e2e/lolcoach.db";
@@ -16,11 +24,12 @@ const DAY = 24 * HOUR;
  * - KR_7000000002: 같은 날 Ahri vs Syndra 패
  * - KR_7000000003: 한 주 전 Orianna vs Zed 승
  * 2025-12-01 주에는 저장된 AI 주간 리포트가 있고, 2025-11-24 주에는 없다.
+ * 픽스처 패치(16.24)의 아이템 정보를 미리 넣어 서버가 Data Dragon을 부르지 않게 한다.
  * 웹 서버가 globalSetup보다 먼저 떠서 DB를 열고 있으므로, 파일을 지우지 않고 비운 뒤 채운다.
  */
 export default function globalSetup() {
   const db = openDatabase(E2E_DB_PATH);
-  db.exec("DELETE FROM weekly_reports; DELETE FROM coachings; DELETE FROM matches; DELETE FROM accounts;");
+  db.exec("DELETE FROM item_catalogs; DELETE FROM weekly_reports; DELETE FROM coachings; DELETE FROM matches; DELETE FROM accounts;");
   saveAccount(db, account);
 
   const base = 1765000000000;
@@ -34,6 +43,7 @@ export default function globalSetup() {
 
   for (const { match, timeline } of [win1, loss, win2]) saveMatch(db, match, timeline);
   saveCoaching(db, "KR_7000000001", sampleCoaching, "claude-sonnet-5-5");
+  saveItemCatalog(db, "16.24", parseItemCatalog(ddragonItems));
   saveWeeklyReport(db, parseWeekKey("2025-12-01")!, {
     report: sampleWeeklyReport,
     model: "claude-sonnet-5-5",

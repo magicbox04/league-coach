@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { loadRiotId } from "@/lib/config";
 import { getCoaching } from "@/lib/db/repository";
+import { ensureMatchItemCatalog } from "@/lib/item-catalog";
 import { minutesToClock, positionName, queueName, shortDateTime, signed } from "@/lib/format";
 import { loadMyAverage, loadMyMatch } from "@/lib/matches";
 import type { LaneDiff } from "@/lib/metrics";
@@ -21,6 +22,8 @@ export default async function MatchPage({ params }: { params: Promise<{ matchId:
   const { matchId } = await params;
   const db = getDb();
   const riotId = loadRiotId();
+  // 이 판 패치의 아이템 정보가 없으면 Data Dragon에서 한 번 받아 둔다
+  await ensureMatchItemCatalog(db, matchId);
   const m = loadMyMatch(db, riotId, matchId);
   if (!m) notFound();
   const coaching = getCoaching(db, matchId);

@@ -68,6 +68,11 @@ function Player({ p }: { p: PlayerLine }) {
       <span className="muted small">
         {p.kills}/{p.deaths}/{p.assists}
       </span>
+      {p.coreItems.length > 0 && (
+        <div className="muted small core-items">
+          {p.coreItems.map((i) => (i.minute === null ? i.name : `${i.name} ${i.minute}분`)).join(" · ")}
+        </div>
+      )}
     </>
   );
 }

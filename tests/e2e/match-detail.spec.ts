@@ -41,6 +41,8 @@ test.describe("경기 상세", () => {
     await expect(mid).toContainText("+1250");
     await expect(mid).toContainText("33% / 27%");
     await expect(roles.locator("tbody tr").nth(3)).toContainText("Jinx");
+    // 미리 넣어 둔 아이템 정보로 경기 끝 코어 아이템을 보여 준다
+    await expect(roles.locator("tbody tr").nth(3)).toContainText("크라켄 학살자 · 무한의 대검");
 
     // 픽스처에는 라인전 바텀 데스가 없다
     const bot = page.getByRole("table", { name: "바텀 라인전" });

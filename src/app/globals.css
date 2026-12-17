@@ -361,3 +361,8 @@ h2 {
 .role-table tr.me {
   background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
+
+.role-table .core-items {
+  white-space: normal;
+  max-width: 220px;
+}

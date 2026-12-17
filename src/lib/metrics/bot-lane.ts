@@ -1,4 +1,6 @@
+import type { ItemCatalog } from "@/lib/riot/items";
 import type { MatchDto, MatchParticipant, TimelineDto } from "@/lib/riot/types";
+import { coreItemHistory, coreItemsAt } from "./items";
 import { frameAt } from "./lane";
 
 /** 라인전으로 보는 구간 (분) */
@@ -19,7 +21,17 @@ export interface BotDeath {
   firstDown: BotRole | "GANK";
   killer: string | null;
   /** 죽은 시점의 레벨: 이 팀 원딜·서폿, 상대 원딜·서폿 */
-  levels: { adc: number; support: number; enemyAdc: number; enemySupport: number };
+  levels: BotQuad<number>;
+  /** 죽은 시점에 완성해 둔 코어 아이템 (아이템 정보가 없으면 모두 빈 배열) */
+  coreItems: BotQuad<string[]>;
+}
+
+/** 이 팀 원딜·서폿과 상대 원딜·서폿 */
+export interface BotQuad<T> {
+  adc: T;
+  support: T;
+  enemyAdc: T;
+  enemySupport: T;
 }
 
 export interface DuoReport {
@@ -57,6 +69,7 @@ function duoReport(
   timeline: TimelineDto,
   teamId: number,
   untilMin: number,
+  catalog?: ItemCatalog,
 ): DuoReport | undefined {
   const players = match.info.participants;
   const byId = new Map(players.map((p) => [p.participantId, p]));
@@ -73,6 +86,13 @@ function duoReport(
     events
       .filter((e) => e.type === "LEVEL_UP" && e.participantId === id && e.timestamp <= t)
       .reduce((level, e) => Math.max(level, e.level ?? 1), 1);
+  const quad = <T>(of: (p: MatchParticipant) => T): BotQuad<T> => ({
+    adc: of(adc),
+    support: of(sup),
+    enemyAdc: of(enemyAdc),
+    enemySupport: of(enemySup),
+  });
+  const histories = quad((p) => coreItemHistory(timeline, p.participantId, catalog));
 
   // 우리 바텀 데스를 시간순으로 모아 30초 안에 이어진 것끼리 한 싸움으로 묶는다
   const kills = events
@@ -97,11 +117,12 @@ function duoReport(
       victim: k.victimId === adc.participantId ? ("ADC" as const) : ("SUPPORT" as const),
       firstDown: gank ? ("GANK" as const) : first,
       killer: byId.get(k.killerId ?? 0)?.championName ?? null,
-      levels: {
-        adc: levelAt(adc.participantId, k.timestamp),
-        support: levelAt(sup.participantId, k.timestamp),
-        enemyAdc: levelAt(enemyAdc.participantId, k.timestamp),
-        enemySupport: levelAt(enemySup.participantId, k.timestamp),
+      levels: quad((p) => levelAt(p.participantId, k.timestamp)),
+      coreItems: {
+        adc: coreItemsAt(histories.adc, k.timestamp),
+        support: coreItemsAt(histories.support, k.timestamp),
+        enemyAdc: coreItemsAt(histories.enemyAdc, k.timestamp),
+        enemySupport: coreItemsAt(histories.enemySupport, k.timestamp),
       },
     }));
   });
@@ -147,12 +168,17 @@ function duoReport(
  * 누구 책임인지는 정하지 않는다: 조합·레벨·아이템 타이밍·상성을 숫자만으로는 알 수 없어서다.
  * 바텀 포지션이 없는 모드면 null.
  */
-export function botLaneAnalysis(match: MatchDto, timeline: TimelineDto, me: MatchParticipant): BotLaneAnalysis | null {
+export function botLaneAnalysis(
+  match: MatchDto,
+  timeline: TimelineDto,
+  me: MatchParticipant,
+  catalog?: ItemCatalog,
+): BotLaneAnalysis | null {
   let untilMin = LANE_PHASE_MIN;
   while (untilMin > 1 && !frameAt(timeline, untilMin)) untilMin--;
   const enemyTeamId = match.info.participants.find((p) => p.teamId !== me.teamId)?.teamId;
   if (enemyTeamId === undefined) return null;
-  const ally = duoReport(match, timeline, me.teamId, untilMin);
-  const enemy = duoReport(match, timeline, enemyTeamId, untilMin);
+  const ally = duoReport(match, timeline, me.teamId, untilMin, catalog);
+  const enemy = duoReport(match, timeline, enemyTeamId, untilMin, catalog);
   return ally && enemy ? { untilMin, ally, enemy } : null;
 }

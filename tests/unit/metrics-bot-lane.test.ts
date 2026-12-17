@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import { findParticipant } from "@/lib/metrics/basic";
 import { botLaneAnalysis } from "@/lib/metrics/bot-lane";
 import type { TimelineDto, TimelineEvent } from "@/lib/riot/types";
+import { parseItemCatalog, toCatalog } from "@/lib/riot/items";
+import ddragonItems from "../fixtures/ddragon/item.json";
 import { makeMatch } from "../fixtures/make-match";
+
+const catalog = toCatalog(parseItemCatalog(ddragonItems));
 
 // 우리 바텀: 원딜 4 Jinx, 서폿 5 Lulu / 상대: 원딜 9 Caitlyn, 서폿 10 Thresh, 정글 7 LeeSin
 const { match, timeline } = makeMatch("KR_7000000001");
@@ -32,6 +36,7 @@ function enemyAdcFarms(tl: TimelineDto, from: number, to: number, perMin: number
 }
 
 const LV1 = { adc: 1, support: 1, enemyAdc: 1, enemySupport: 1 };
+const NO_ITEMS = { adc: [], support: [], enemyAdc: [], enemySupport: [] };
 
 describe("botLaneAnalysis", () => {
   it("라인전 바텀 데스가 없으면 빈 기록", () => {
@@ -44,8 +49,8 @@ describe("botLaneAnalysis", () => {
   it("30초 안에 이어진 데스는 한 싸움: 서폿이 먼저 죽었다고 기록한다", () => {
     const tl = withEvents([kill(300, 5, 10, [9]), kill(315, 4, 9, [10])]);
     expect(botLaneAnalysis(match, tl, me)!.ally.deaths).toEqual([
-      { timestamp: 300_000, victim: "SUPPORT", firstDown: "SUPPORT", killer: "Thresh", levels: LV1 },
-      { timestamp: 315_000, victim: "ADC", firstDown: "SUPPORT", killer: "Caitlyn", levels: LV1 },
+      { timestamp: 300_000, victim: "SUPPORT", firstDown: "SUPPORT", killer: "Thresh", levels: LV1, coreItems: NO_ITEMS },
+      { timestamp: 315_000, victim: "ADC", firstDown: "SUPPORT", killer: "Caitlyn", levels: LV1, coreItems: NO_ITEMS },
     ]);
   });
 
@@ -74,6 +79,17 @@ describe("botLaneAnalysis", () => {
       enemyAdc: 6,
       enemySupport: 6,
     });
+  });
+
+  it("죽은 시점에 양 팀 바텀이 완성해 둔 코어 아이템 (상대 원딜 1코어 직후)", () => {
+    const tl = withEvents([kill(600, 5, 10, [9])]);
+    tl.info.frames[10].events.push(
+      { type: "ITEM_PURCHASED", timestamp: 580_000, participantId: 9, itemId: 6672 },
+      { type: "ITEM_PURCHASED", timestamp: 590_000, participantId: 9, itemId: 1055 },
+      { type: "ITEM_PURCHASED", timestamp: 610_000, participantId: 4, itemId: 6672 },
+    );
+    const death = botLaneAnalysis(match, tl, me, catalog)!.ally.deaths[0];
+    expect(death.coreItems).toEqual({ adc: [], support: [], enemyAdc: ["크라켄 학살자"], enemySupport: [] });
   });
 
   it("서폿이 먼저 죽은 뒤 두 분 동안 벌어진 원딜 CS 차이를 따로 센다", () => {

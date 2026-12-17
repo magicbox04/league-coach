@@ -25,6 +25,14 @@ export interface MatchParticipant {
   wardsKilled: number;
   /** 제어 와드 설치 수 */
   detectorWardsPlaced: number;
+  /** 경기 끝 아이템 칸 (0 = 빈 칸) */
+  item0: number;
+  item1: number;
+  item2: number;
+  item3: number;
+  item4: number;
+  item5: number;
+  item6: number;
 }
 
 export interface MatchDto {
@@ -32,6 +40,8 @@ export interface MatchDto {
   info: {
     gameCreation: number;
     gameDuration: number;
+    /** "16.24.846.9498". 예전에 저장한 데이터에는 없을 수 있다 */
+    gameVersion?: string;
     queueId: number;
     participants: MatchParticipant[];
   };
@@ -56,6 +66,11 @@ export interface TimelineEvent {
   /** LEVEL_UP: 레벨이 오른 선수와 오른 뒤 레벨 */
   participantId?: number;
   level?: number;
+  /** ITEM_PURCHASED / ITEM_SOLD / ITEM_DESTROYED */
+  itemId?: number;
+  /** ITEM_UNDO: 되돌리기 전 아이템(구매 취소면 산 아이템)과 되돌린 뒤 아이템(판매 취소면 돌아온 아이템) */
+  beforeId?: number;
+  afterId?: number;
   /** WARD_PLACED: 와드를 놓은 선수 */
   creatorId?: number;
   wardType?: string;

@@ -1,3 +1,4 @@
+import type { ItemCatalog } from "@/lib/riot/items";
 import type { MatchDto, TimelineDto } from "@/lib/riot/types";
 import { findParticipant, gameMinutes, kda, perMinute, totalCs } from "./basic";
 import { deathsOf, type Death } from "./deaths";
@@ -37,8 +38,13 @@ export interface MatchMetrics {
   botLane: BotLaneAnalysis | null;
 }
 
-/** 한 경기에서 나(puuid)의 지표를 모두 계산한다. */
-export function computeMatchMetrics(match: MatchDto, timeline: TimelineDto, puuid: string): MatchMetrics {
+/** 한 경기에서 나(puuid)의 지표를 모두 계산한다. catalog가 있으면 코어 아이템도 넣는다. */
+export function computeMatchMetrics(
+  match: MatchDto,
+  timeline: TimelineDto,
+  puuid: string,
+  catalog?: ItemCatalog,
+): MatchMetrics {
   const me = findParticipant(match, puuid);
   const opponent = findLaneOpponent(match, me);
   const minutes = gameMinutes(match);
@@ -68,7 +74,7 @@ export function computeMatchMetrics(match: MatchDto, timeline: TimelineDto, puui
     laneAt15: laneAt(15),
     deathEvents: deathsOf(match, timeline, me.participantId),
     goldLead: goldLeadSeries(match, timeline, me.participantId, opponent?.participantId),
-    roles: roleMatchups(match, timeline, me),
-    botLane: botLaneAnalysis(match, timeline, me),
+    roles: roleMatchups(match, timeline, me, catalog),
+    botLane: botLaneAnalysis(match, timeline, me, catalog),
   };
 }

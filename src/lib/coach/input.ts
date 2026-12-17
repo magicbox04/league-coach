@@ -27,6 +27,7 @@ const player = (p: PlayerLine) => ({
   wardsPlaced: p.wardsPlaced,
   wardsKilled: p.wardsKilled,
   controlWards: p.controlWards,
+  coreItems: p.coreItems.map((i) => (i.minute === null ? i.name : `${i.name} (${i.minute}분)`)),
 });
 
 /** 포지션별 우리 팀 대 상대 팀. 차이는 (우리 - 상대) */
@@ -60,6 +61,7 @@ const duo = (d: DuoReport) => ({
     firstDown: x.firstDown,
     killer: x.killer,
     levels: x.levels,
+    coreItems: x.coreItems,
   })),
   adcCsDiff: d.adcCsDiff,
   csDiffWhileSupportDown: d.csDiffWhileSupportDown,

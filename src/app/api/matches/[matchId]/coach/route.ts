@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { CoachingError } from "@/lib/coach/coach";
 import { getOrCreateCoaching } from "@/lib/coach/service";
 import { ConfigError, loadRiotId } from "@/lib/config";
+import { ensureMatchItemCatalog } from "@/lib/item-catalog";
 import { loadMyAverage, loadMyMatch } from "@/lib/matches";
 import { getCoachClient, getDb } from "@/lib/server";
 
@@ -13,6 +14,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ ma
   try {
     const db = getDb();
     const riotId = loadRiotId();
+    await ensureMatchItemCatalog(db, matchId);
     const metrics = loadMyMatch(db, riotId, matchId);
     if (!metrics) {
       return Response.json({ error: "경기를 찾을 수 없습니다." }, { status: 404 });
