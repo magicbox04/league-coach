@@ -1,0 +1,63 @@
+import type { MatchDto, TimelineDto } from "@/lib/riot/types";
+import { findParticipant, gameMinutes, kda, perMinute, totalCs } from "./basic";
+import { deathsOf, type Death } from "./deaths";
+import { goldLeadSeries, type GoldPoint } from "./gold";
+import { findLaneOpponent, laneDiffAt, type LaneDiff } from "./lane";
+
+export type { Death, GoldPoint, LaneDiff };
+
+export interface MatchMetrics {
+  matchId: string;
+  gameCreation: number;
+  queueId: number;
+  durationMin: number;
+  champion: string;
+  position: string;
+  win: boolean;
+  kills: number;
+  deaths: number;
+  assists: number;
+  kda: number;
+  cs: number;
+  csPerMin: number;
+  visionScore: number;
+  visionPerMin: number;
+  opponentChampion: string | null;
+  laneAt10: LaneDiff | null;
+  laneAt15: LaneDiff | null;
+  deathEvents: Death[];
+  goldLead: GoldPoint[];
+}
+
+/** 한 경기에서 나(puuid)의 지표를 모두 계산한다. */
+export function computeMatchMetrics(match: MatchDto, timeline: TimelineDto, puuid: string): MatchMetrics {
+  const me = findParticipant(match, puuid);
+  const opponent = findLaneOpponent(match, me);
+  const minutes = gameMinutes(match);
+  const cs = totalCs(me);
+  const laneAt = (minute: number) =>
+    opponent ? laneDiffAt(timeline, me.participantId, opponent.participantId, minute) : null;
+
+  return {
+    matchId: match.metadata.matchId,
+    gameCreation: match.info.gameCreation,
+    queueId: match.info.queueId,
+    durationMin: minutes,
+    champion: me.championName,
+    position: me.teamPosition,
+    win: me.win,
+    kills: me.kills,
+    deaths: me.deaths,
+    assists: me.assists,
+    kda: kda(me),
+    cs,
+    csPerMin: perMinute(cs, minutes),
+    visionScore: me.visionScore,
+    visionPerMin: perMinute(me.visionScore, minutes),
+    opponentChampion: opponent?.championName ?? null,
+    laneAt10: laneAt(10),
+    laneAt15: laneAt(15),
+    deathEvents: deathsOf(match, timeline, me.participantId),
+    goldLead: goldLeadSeries(match, timeline, me.participantId, opponent?.participantId),
+  };
+}
