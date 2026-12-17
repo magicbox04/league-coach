@@ -10,6 +10,7 @@ import { AiRequestButton } from "../../ai-request-button";
 import { CoachingView } from "./coaching-view";
 import { DeathMap } from "./death-map";
 import { GoldLeadChart } from "./gold-lead-chart";
+import { RoleTable } from "./role-table";
 
 export const dynamic = "force-dynamic";
 
@@ -63,7 +64,7 @@ export default async function MatchPage({ params }: { params: Promise<{ matchId:
 
       <section>
         <h2>AI 코칭</h2>
-        {coaching ? <CoachingView stored={coaching} /> : <AiRequestButton url={`/api/matches/${m.matchId}/coach`} label="AI 코칭 받기" />}
+        {coaching ? <CoachingView stored={coaching} win={m.win} /> : <AiRequestButton url={`/api/matches/${m.matchId}/coach`} label="AI 코칭 받기" />}
       </section>
 
       <section>
@@ -96,6 +97,16 @@ export default async function MatchPage({ params }: { params: Promise<{ matchId:
         )}
         <p className="muted small">모두 나 - {m.opponentChampion ?? "상대"} 기준입니다.</p>
       </section>
+
+      {m.roles.length > 0 && (
+        <section>
+          <h2>포지션별 비교</h2>
+          <RoleTable roles={m.roles} />
+          <p className="muted small">
+            골드 차이는 우리 - 상대, 딜 비중·킬 관여·시야는 우리 / 상대입니다. 시야 · 와드는 시야 점수 · 와드 설치 수.
+          </p>
+        </section>
+      )}
 
       <section>
         <h2>골드 리드</h2>

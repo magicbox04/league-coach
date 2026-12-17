@@ -9,6 +9,11 @@ test.describe("AI 코칭", () => {
     await expect(page.getByRole("region", { name: "못한 점" })).toContainText("8:30 미드 데스");
     await expect(page.getByLabel("다음 판에 신경 쓸 것")).toContainText("상대 정글 위치 확인");
     await expect(page.getByRole("button", { name: "AI 코칭 받기" })).toHaveCount(0);
+
+    const verdict = page.getByRole("group", { name: "판정" });
+    await expect(verdict).toContainText("내가 이끈 판");
+    await expect(verdict).toContainText("미드 차이");
+    await expect(verdict).toContainText("킬 관여 85%");
   });
 
   test("코칭이 없는 판은 버튼을 보여 주고, 키가 없으면 이유를 알려 준다", async ({ page }) => {

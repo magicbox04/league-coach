@@ -25,6 +25,16 @@ test.describe("경기 상세", () => {
     await expect(at10).toContainText("+300");
     await expect(laneRow("15분")).toContainText("+750");
 
+    const roles = page.getByRole("table", { name: "포지션별 비교" });
+    await expect(roles.locator("tbody tr")).toHaveCount(5);
+    const mid = roles.locator("tr.me");
+    await expect(mid).toContainText("미드 (나)");
+    await expect(mid).toContainText("Ahri 5/2/6");
+    await expect(mid).toContainText("Syndra 2/4/3");
+    await expect(mid).toContainText("+1250");
+    await expect(mid).toContainText("33% / 27%");
+    await expect(roles.locator("tbody tr").nth(3)).toContainText("Jinx");
+
     await expect(page.getByLabel("골드 리드 그래프").locator(".recharts-line")).toHaveCount(2);
 
     await expect(page.getByRole("heading", { name: "데스 2회" })).toBeVisible();

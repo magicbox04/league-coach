@@ -331,3 +331,33 @@ h2 {
   padding-left: 20px;
   line-height: 1.8;
 }
+
+.verdict {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+  margin: 0 0 12px;
+}
+
+.verdict > div {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 16px;
+}
+
+.verdict p {
+  margin: 2px 0 0;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.role-table td,
+.role-table th {
+  white-space: nowrap;
+}
+
+.role-table tr.me {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
