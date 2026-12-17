@@ -71,6 +71,7 @@ describe("buildCoachingInput", () => {
       diffAt10: { cs: 10, gold: 500, xp: 300 },
       diffAt15: { cs: 15, gold: 750, xp: 450 },
       finalGoldDiff: 1250,
+      finalGoldRatio: 1.14, // 10500 / 9250
     });
   });
 

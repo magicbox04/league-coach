@@ -40,6 +40,8 @@ function teamComparison(roles: RoleMatchup[]) {
     diffAt10: lane(r.at10),
     diffAt15: lane(r.at15),
     finalGoldDiff: r.goldDiff,
+    // 포지션마다 버는 골드가 달라 차이보다 비율이 비교하기 공정하다
+    finalGoldRatio: r.enemy.gold > 0 ? round(r.ally.gold / r.enemy.gold, 2) : null,
   }));
 }
 
