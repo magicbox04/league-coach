@@ -1,0 +1,64 @@
+import type { DatabaseSync } from "node:sqlite";
+import type { MatchDto, RiotAccount, TimelineDto } from "@/lib/riot/types";
+
+const riotIdKey = (gameName: string, tagLine: string) =>
+  `${gameName.trim()}#${tagLine.trim()}`.toLowerCase();
+
+export function findAccount(db: DatabaseSync, gameName: string, tagLine: string): RiotAccount | undefined {
+  const row = db
+    .prepare("SELECT puuid, game_name, tag_line FROM accounts WHERE riot_id = ?")
+    .get(riotIdKey(gameName, tagLine)) as { puuid: string; game_name: string; tag_line: string } | undefined;
+  return row && { puuid: row.puuid, gameName: row.game_name, tagLine: row.tag_line };
+}
+
+export function saveAccount(db: DatabaseSync, account: RiotAccount): void {
+  db.prepare(
+    `INSERT INTO accounts (riot_id, puuid, game_name, tag_line) VALUES (?, ?, ?, ?)
+     ON CONFLICT (riot_id) DO UPDATE SET puuid = excluded.puuid,
+       game_name = excluded.game_name, tag_line = excluded.tag_line`,
+  ).run(riotIdKey(account.gameName, account.tagLine), account.puuid, account.gameName, account.tagLine);
+}
+
+export function hasMatch(db: DatabaseSync, matchId: string): boolean {
+  return db.prepare("SELECT 1 FROM matches WHERE match_id = ?").get(matchId) !== undefined;
+}
+
+export function saveMatch(db: DatabaseSync, match: MatchDto, timeline: TimelineDto, now = Date.now()): void {
+  const { matchId } = match.metadata;
+  if (timeline.metadata.matchId !== matchId) {
+    throw new Error(`경기와 타임라인의 matchId가 다릅니다: ${matchId} / ${timeline.metadata.matchId}`);
+  }
+  db.prepare(
+    `INSERT OR REPLACE INTO matches
+       (match_id, game_creation, game_duration, queue_id, match_json, timeline_json, fetched_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    matchId,
+    match.info.gameCreation,
+    match.info.gameDuration,
+    match.info.queueId,
+    JSON.stringify(match),
+    JSON.stringify(timeline),
+    now,
+  );
+}
+
+export interface StoredMatch {
+  match: MatchDto;
+  timeline: TimelineDto;
+}
+
+export function getMatch(db: DatabaseSync, matchId: string): StoredMatch | undefined {
+  const row = db
+    .prepare("SELECT match_json, timeline_json FROM matches WHERE match_id = ?")
+    .get(matchId) as { match_json: string; timeline_json: string } | undefined;
+  return row && { match: JSON.parse(row.match_json), timeline: JSON.parse(row.timeline_json) };
+}
+
+/** 최근 경기부터 matchId 목록. */
+export function listMatchIds(db: DatabaseSync, limit = 20): string[] {
+  const rows = db
+    .prepare("SELECT match_id FROM matches ORDER BY game_creation DESC LIMIT ?")
+    .all(limit) as { match_id: string }[];
+  return rows.map((r) => r.match_id);
+}

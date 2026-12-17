@@ -1,0 +1,57 @@
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+
+/** 순서대로 한 번씩 적용한다. 이미 적용된 항목은 고치지 말고 새 항목을 덧붙인다. */
+const MIGRATIONS = [
+  `
+  CREATE TABLE accounts (
+    riot_id    TEXT PRIMARY KEY,  -- 소문자 "게임이름#태그"
+    puuid      TEXT NOT NULL,
+    game_name  TEXT NOT NULL,
+    tag_line   TEXT NOT NULL
+  );
+
+  CREATE TABLE matches (
+    match_id       TEXT PRIMARY KEY,
+    game_creation  INTEGER NOT NULL,
+    game_duration  INTEGER NOT NULL,
+    queue_id       INTEGER NOT NULL,
+    match_json     TEXT NOT NULL,
+    timeline_json  TEXT NOT NULL,
+    fetched_at     INTEGER NOT NULL
+  );
+
+  CREATE INDEX matches_by_creation ON matches (game_creation DESC);
+  `,
+];
+
+export function openDatabase(path: string): DatabaseSync {
+  if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
+  const db = new DatabaseSync(path);
+  db.exec("PRAGMA journal_mode = WAL");
+  migrate(db);
+  return db;
+}
+
+function transaction<T>(db: DatabaseSync, fn: () => T): T {
+  db.exec("BEGIN");
+  try {
+    const result = fn();
+    db.exec("COMMIT");
+    return result;
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
+}
+
+function migrate(db: DatabaseSync): void {
+  const { user_version } = db.prepare("PRAGMA user_version").get() as { user_version: number };
+  for (let version = user_version; version < MIGRATIONS.length; version++) {
+    transaction(db, () => {
+      db.exec(MIGRATIONS[version]);
+      db.exec(`PRAGMA user_version = ${version + 1}`);
+    });
+  }
+}
