@@ -42,17 +42,34 @@ export const VerdictSchema = z.object({
 
 export type Verdict = z.infer<typeof VerdictSchema>;
 
+export const ItemsSchema = z.object({
+  antiHealNeeded: z
+    .enum(["yes", "no", "unclear"])
+    .describe("상대 회복이 우리 팀에 치감 아이템이 필요할 만큼 컸나"),
+  antiHealBy: z
+    .string()
+    .nullable()
+    .describe("우리 팀에서 치감을 갔어야(또는 잘 간) 챔피언 이름. 필요 없었으면 null"),
+  antiHealDetail: z.string().describe("치감 판단 근거: 누구의 회복이 컸고, 누가 언제 무엇으로 갔어야 했는지 1~2문장"),
+  myBuild: z
+    .enum(["good", "okay", "poor", "unclear"])
+    .describe("내 아이템 선택이 이 판 상대 조합과 흐름에 맞았나"),
+  myBuildDetail: z.string().describe("내 빌드 판단 근거와 바꿨으면 좋았을 점 1~3문장"),
+});
+export type ItemsVerdict = z.infer<typeof ItemsSchema>;
+
 /** 근거(잘한 점·못한 점)를 먼저 쓰고 판정을 내리도록 verdict를 뒤에 둔다 */
 export const CoachingSchema = z.object({
   strengths: z.array(Point).describe("잘한 점 1~3개"),
   weaknesses: z.array(Point).describe("못한 점 1~3개"),
+  items: ItemsSchema,
   verdict: VerdictSchema,
   summary: z.string().describe("이 판을 한두 문장으로 정리"),
   nextFocus: Point.describe("다음 판에 신경 쓸 것 딱 1가지"),
 });
 
 /** 프롬프트나 응답 형식을 바꾸면 올린다. 예전 버전 코칭은 다시 분석할 수 있다 */
-export const COACHING_PROMPT_VERSION = 3;
+export const COACHING_PROMPT_VERSION = 4;
 
 export type Coaching = z.infer<typeof CoachingSchema>;
 
@@ -85,6 +102,9 @@ verdict는 이렇게 판정한다.
 - botLaneGap: decisiveLane이 BOTTOM일 때만 원딜 차이인지 서폿 차이인지 정한다. 숫자만으로 단정하지 말고 맥락을 함께 본다: 양 팀 바텀 조합과 상성(예: 사거리가 길거나 라인 클리어가 빠른 상대 원딜이면 CS를 이기기 어렵다), 싸움이 난 시점의 레벨 차이(deaths[].levels, 상대만 6레벨 같은 강해지는 타이밍), 아이템 차이(deaths[].coreItems, 상대가 1코어를 막 완성한 타이밍). 원딜이 밀렸어도 서폿이 불리한 타이밍에 먼저 걸어 생긴 차이면 서폿 차이다. 근거가 부족하면 BOTH로 하고 laneDetail에 무엇을 확신할 수 없는지 쓴다. BOTTOM이 아니면 null.
 - teamComps는 양 팀 조합의 이 판 기록이다: champions(탑·정글·미드·원딜·서폿 순), damageMix(챔피언에게 준 피해의 물리·마법·고정 비율), ccSeconds(CC 시간 합), damageAbsorbed(받은 피해 + 줄인 피해 합, 앞에서 버틴 정도). objectives는 에픽 몬스터·포탑·억제기를 어느 쪽이 언제 가져갔는지다. deaths[].lostAfter는 그 데스 뒤 1분 안에 상대가 가져간 것이다.
 - compAdvantage: 챔피언 이름으로 아는 조합의 성격(이니시와 받아치기, 앞라인, 포킹, 스플릿, 원딜 보호, 강해지는 시점)과 teamComps 기록을 함께 보고 어느 조합이 유리했는지 정한다. 한쪽 딜이 물리나 마법에 크게 쏠렸는지도 본다. compDetail에는 그 차이가 이 판에서 실제로 드러났는지 쓴다: 예를 들어 후반 조합이 경기 시간(durationMin)이 짧아 힘을 못 썼는지, 이니시 조합이 한타·오브젝트(objectives)를 가져갔는지. 조합만으로 승패를 설명하지 않는다. 근거가 약하면 unclear, 비슷하면 even.
+- healing은 양 팀 회복 기록이다 (아이템 정보를 못 받았으면 null). healing[].heal은 흡혈·자가 회복·아군 회복을 모두 더한 값이라 회복 챔피언이 아니어도 크다. 양 팀 값을 견주고, healOnTeammates(아군 회복)가 큰 서폿이나 흡혈·회복이 핵심인 챔피언이 있는지 본다. shieldOnTeammates(보호막)는 치감으로 줄지 않는다. antiHeal은 치감 아이템(하위 아이템 포함)을 처음 산 선수와 시각이다.
+- items.antiHealNeeded / antiHealBy: 상대 회복이 치감이 필요할 만큼 컸는지, 필요했다면 우리 팀에서 누가 갔어야 했는지 정한다. 회복이 큰 상대를 자주 때리는 챔피언, 피해 유형과 빌드에 싸게 끼워 넣을 수 있는 챔피언(원딜은 처형인의 대검·필멸자의 운명, AP는 망각의 구·모렐로노미콘, 탱커는 덤불 조끼·가시 갑옷)을 고르고, 하위 아이템을 언제쯤 샀어야 했는지 쓴다. 이미 누가 적절히 갔으면 그 챔피언을 쓰고 시점이 늦지 않았는지 본다. 치감이 없어서 졌다고 단정하지 않는다: 회복 차이가 승패에 실제로 영향을 줬을 만한지 함께 쓴다.
+- items.myBuild: 내 coreItems(teamComparison의 isMe 줄)와 완성 시각이 상대 조합(teamComps의 딜 구성, 위협이 큰 챔피언)과 이 판 흐름(앞섰는지 밀렸는지)에 맞았는지 본다. 아이템 수치는 패치마다 바뀌니 이름과 역할로만 판단하고 수치를 지어내지 않는다. 근거가 약하면 unclear.
 - 잘한 점과 못한 점은 각각 1~3개. 항목마다 근거가 되는 숫자를 든다.
 - 다음 판에 신경 쓸 것은 딱 1가지. 다음 판에서 바로 해 볼 수 있는 구체적인 행동으로 쓴다.
 - 잘한 점·못한 점·다음 판에 신경 쓸 것은 승패보다 내 플레이에 초점을 둔다. 이긴 판에도 고칠 점이, 진 판에도 잘한 점이 있을 수 있다. 내 플레이에 초점을 두는 것과 판정(impact)에서 나를 탓하는 것은 다르다.

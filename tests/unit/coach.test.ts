@@ -31,7 +31,14 @@ describe("requestCoaching", () => {
     const { schema } = (body as { output_config: { format: { schema: JsonSchema } } }).output_config.format;
     expect(schema.required).toContain("verdict");
     // 근거(잘한 점·못한 점)를 쓴 뒤에 판정한다
-    expect(Object.keys(schema.properties)).toEqual(["strengths", "weaknesses", "verdict", "summary", "nextFocus"]);
+    expect(Object.keys(schema.properties)).toEqual([
+      "strengths",
+      "weaknesses",
+      "items",
+      "verdict",
+      "summary",
+      "nextFocus",
+    ]);
     expect(Object.keys(schema.properties.verdict.properties)).toEqual([
       "impact",
       "impactDetail",

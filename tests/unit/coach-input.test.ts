@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import { buildCoachingInput } from "@/lib/coach/input";
 import { computeMatchMetrics } from "@/lib/metrics";
 import { aggregate } from "@/lib/metrics/aggregate";
+import { parseItemCatalog, toCatalog } from "@/lib/riot/items";
+import ddragonItems from "../fixtures/ddragon/item.json";
 import { makeMatch } from "../fixtures/make-match";
+
+const catalog = toCatalog(parseItemCatalog(ddragonItems));
 
 describe("buildCoachingInput", () => {
   const { match, timeline } = makeMatch("KR_7000000001");
@@ -46,6 +50,13 @@ describe("buildCoachingInput", () => {
     });
     expect(input.teamComps.enemy.champions).toEqual(["Darius", "LeeSin", "Syndra", "Caitlyn", "Thresh"]);
     expect(input.objectives).toEqual([]);
+  });
+
+  it("회복 기록은 아이템 정보가 있을 때만 넣는다", () => {
+    expect(input.healing).toBeNull();
+    const withItems = buildCoachingInput(computeMatchMetrics(match, timeline, "test-puuid-me", catalog));
+    expect(withItems.healing?.enemy.healing[0]).toMatchObject({ champion: "Darius", heal: 12_000 });
+    expect(withItems.healing?.ally.antiHeal).toEqual([]);
   });
 
   it("원본 타임라인 프레임이나 puuid는 들어가지 않는다", () => {

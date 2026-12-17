@@ -1,11 +1,13 @@
-import type { Verdict } from "@/lib/coach/coach";
+import type { ItemsVerdict, Verdict } from "@/lib/coach/coach";
 import type { StoredCoaching } from "@/lib/db/repository";
-import { COMP_NAMES, impactLabel, laneLabel } from "./verdict-labels";
+import { antiHealLabel, BUILD_NAMES, COMP_NAMES, impactLabel, laneLabel } from "./verdict-labels";
 
 export function CoachingView({ stored, win }: { stored: StoredCoaching; win: boolean }) {
   const { coaching } = stored;
   // 판정 기능 전에 저장된 코칭에는 verdict가 없다.
   const verdict = coaching.verdict as Verdict | undefined;
+  // 아이템 판정은 프롬프트 4판부터
+  const items = coaching.items as ItemsVerdict | undefined;
   return (
     <div className="coaching">
       <p className="coaching-summary">{coaching.summary}</p>
@@ -29,6 +31,20 @@ export function CoachingView({ stored, win }: { stored: StoredCoaching; win: boo
               <p>{verdict.compDetail}</p>
             </div>
           )}
+        </div>
+      )}
+      {items && (
+        <div className="verdict" role="group" aria-label="AI 아이템 판정">
+          <div>
+            <div className="muted small">치감</div>
+            <strong>{antiHealLabel(items.antiHealNeeded, items.antiHealBy)}</strong>
+            <p>{items.antiHealDetail}</p>
+          </div>
+          <div>
+            <div className="muted small">내 아이템 선택</div>
+            <strong>{BUILD_NAMES[items.myBuild]}</strong>
+            <p>{items.myBuildDetail}</p>
+          </div>
         </div>
       )}
       <div className="coaching-columns">

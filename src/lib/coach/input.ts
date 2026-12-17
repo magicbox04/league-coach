@@ -124,6 +124,7 @@ export function buildCoachingInput(m: MatchMetrics, average?: AggregateStats) {
       name: o.name,
     })),
     teamComps: { ally: comp(m.comps.ally), enemy: comp(m.comps.enemy) },
+    healing: m.healing,
     teamComparison: teamComparison(m.roles),
     botLaneGoldDiff: botLaneGoldDiff(m.roles),
     botLane: botLane(m.botLane),

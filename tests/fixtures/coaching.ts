@@ -15,6 +15,13 @@ export const sampleCoaching: Coaching = {
   },
   strengths: [{ title: "라인전 우위", detail: "10분 CS +10, 골드 +500으로 상대보다 앞섰습니다." }],
   weaknesses: [{ title: "8:30 미드 데스", detail: "정글러가 합류한 2:1 상황에서 죽었습니다." }],
+  items: {
+    antiHealNeeded: "no",
+    antiHealBy: null,
+    antiHealDetail: "상대 회복량이 우리 팀과 비슷하고 회복이 핵심인 챔피언이 없었습니다.",
+    myBuild: "good",
+    myBuildDetail: "상대 딜이 섞여 있어 공격 아이템을 먼저 간 선택이 무난했습니다.",
+  },
   nextFocus: { title: "상대 정글 위치 확인", detail: "8분 전후 상대 정글이 안 보이면 웨이브를 밀고 물러나세요." },
 };
 

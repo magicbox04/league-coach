@@ -1,4 +1,4 @@
-import type { Verdict } from "@/lib/coach/coach";
+import type { ItemsVerdict, Verdict } from "@/lib/coach/coach";
 
 /** 숫자 판정과 AI 판정이 함께 쓰는 이름 */
 export const LANE_NAMES: Record<Verdict["decisiveLane"], string> = {
@@ -23,6 +23,19 @@ export const COMP_NAMES: Record<Verdict["compAdvantage"], string> = {
   ally: "우리 조합이 유리",
   enemy: "상대 조합이 유리",
   even: "조합 차이 없음",
+  unclear: "판단하기 어려움",
+};
+
+export function antiHealLabel(needed: ItemsVerdict["antiHealNeeded"], by: string | null): string {
+  if (needed === "no") return "치감 필요 없었음";
+  if (needed === "unclear") return "판단하기 어려움";
+  return by ? `치감 필요 (${by} 몫)` : "치감 필요";
+}
+
+export const BUILD_NAMES: Record<ItemsVerdict["myBuild"], string> = {
+  good: "맞는 선택",
+  okay: "무난함",
+  poor: "아쉬움",
   unclear: "판단하기 어려움",
 };
 
