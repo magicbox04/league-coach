@@ -7,15 +7,13 @@ test.describe("통계", () => {
     await expect(page).toHaveURL(/\/stats$/);
     await expect(page.getByText("최근 3판 · 2승 1패 (67%)")).toBeVisible();
 
-    // 세 판 모두 미드(나)만 15분 골드 +750: 이긴 두 판은 내가 이끌었고, 진 판은 크게 밀린 라인이 없다
-    const impact = page.getByRole("table", { name: "승패 영향" }).locator("tbody tr");
-    await expect(impact.nth(0)).toContainText("패배 1판");
-    await expect(impact.nth(0).locator("td").nth(1)).toHaveText("1 (100%)");
-    await expect(impact.nth(1)).toContainText("승리 2판");
-    await expect(impact.nth(1).locator("td").nth(0)).toHaveText("2 (100%)");
-    const lanes = page.getByRole("table", { name: "승부를 가른 라인" }).locator("tbody tr");
-    await expect(lanes.nth(0).locator("td").nth(4)).toHaveText("1 (100%)");
-    await expect(lanes.nth(1).locator("td").nth(2)).toHaveText("2 (100%)");
+    // 세 판 모두 미드(나)만 15분 골드 +750, 최종 +1250: 이긴 두 판은 라인전에 미드가 가장 크게 앞섰다
+    const lanePhase = page.getByRole("table", { name: "라인전 차이" }).locator("tbody tr");
+    await expect(lanePhase.nth(0)).toContainText("패배 (가장 크게 밀린 라인) 1판");
+    await expect(lanePhase.nth(0).locator("td").nth(4)).toHaveText("1 (100%)");
+    await expect(lanePhase.nth(1).locator("td").nth(2)).toHaveText("2 (100%)");
+    const final = page.getByRole("table", { name: "경기 끝 차이" }).locator("tbody tr");
+    await expect(final.nth(1).locator("td").nth(4)).toHaveText("2 (100%)");
 
     const champions = page.getByRole("table", { name: "챔피언", exact: true }).locator("tbody tr");
     await expect(champions).toHaveCount(2);

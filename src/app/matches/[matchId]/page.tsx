@@ -6,13 +6,13 @@ import { ensureMatchItemCatalog } from "@/lib/item-catalog";
 import { minutesToClock, positionName, queueName, shortDateTime, signed } from "@/lib/format";
 import { loadMyAverage, loadMyMatch } from "@/lib/matches";
 import type { LaneDiff } from "@/lib/metrics";
-import { numberVerdict } from "@/lib/metrics/verdict";
+import { laneGaps } from "@/lib/metrics/lane-gaps";
 import { getDb } from "@/lib/server";
 import { AiRequestButton } from "../../ai-request-button";
 import { CoachingView } from "./coaching-view";
 import { DeathMap } from "./death-map";
 import { GoldLeadChart } from "./gold-lead-chart";
-import { NumberVerdictView, VERDICT_NOTE } from "./number-verdict-view";
+import { LANE_GAPS_NOTE, LaneGapsView } from "./lane-gaps-view";
 import { BotLaneView } from "./bot-lane-view";
 import { RoleTable } from "./role-table";
 
@@ -28,7 +28,7 @@ export default async function MatchPage({ params }: { params: Promise<{ matchId:
   if (!m) notFound();
   const coaching = getCoaching(db, matchId);
   const avg = loadMyAverage(db, riotId);
-  const verdict = numberVerdict(m.roles, m.win);
+  const gaps = laneGaps(m.roles, m.win);
 
   return (
     <main className="container">
@@ -69,11 +69,11 @@ export default async function MatchPage({ params }: { params: Promise<{ matchId:
       </section>
       {avg && <p className="muted small">평균은 최근 {avg.games}판 기준입니다 (이 판 포함).</p>}
 
-      {verdict && (
+      {gaps && (
         <section>
-          <h2>누구 차이였나</h2>
-          <NumberVerdictView v={verdict} win={m.win} />
-          <p className="muted small">{VERDICT_NOTE}</p>
+          <h2>라인별 차이</h2>
+          <LaneGapsView gaps={gaps} win={m.win} />
+          <p className="muted small">{LANE_GAPS_NOTE}</p>
         </section>
       )}
 

@@ -2,10 +2,10 @@ import { ConfigError, loadRiotId } from "@/lib/config";
 import { percent } from "@/lib/format";
 import { loadMyMatches } from "@/lib/matches";
 import { aggregate, aggregateBy } from "@/lib/metrics/aggregate";
-import { summarizeVerdicts } from "@/lib/metrics/verdict-stats";
+import { summarizeLaneGaps } from "@/lib/metrics/lane-gap-stats";
 import { getDb } from "@/lib/server";
 import { StatsTable } from "./stats-table";
-import { VerdictStatsView } from "./verdict-stats-view";
+import { LaneGapStatsView } from "./lane-gap-stats-view";
 
 export const dynamic = "force-dynamic";
 
@@ -47,10 +47,10 @@ export default function StatsPage() {
       </p>
 
       <section>
-        <h2>누구 차이였나</h2>
-        <VerdictStatsView
-          losses={summarizeVerdicts(matches.filter((m) => !m.win))}
-          wins={summarizeVerdicts(matches.filter((m) => m.win))}
+        <h2>라인별 차이</h2>
+        <LaneGapStatsView
+          losses={summarizeLaneGaps(matches.filter((m) => !m.win))}
+          wins={summarizeLaneGaps(matches.filter((m) => m.win))}
         />
       </section>
 
