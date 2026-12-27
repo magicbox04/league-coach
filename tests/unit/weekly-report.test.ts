@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { COACHING_PROMPT_VERSION } from "@/lib/coach/coach";
 import { buildWeeklyInput, getOrCreateWeeklyReport, isStale, WEEKLY_SYSTEM_PROMPT } from "@/lib/coach/weekly-report";
 import { openDatabase } from "@/lib/db/database";
 import { getWeeklyReport, saveCoaching, saveMatch } from "@/lib/db/repository";
 import { computeMatchMetrics } from "@/lib/metrics";
+import type { CsWindow } from "@/lib/metrics/bot-lane";
 import { buildWeeklySummary, parseWeekKey } from "@/lib/weekly";
 import { sampleCoaching, sampleWeeklyReport } from "../fixtures/coaching";
 import { fakeAnthropic } from "../fixtures/fake-anthropic";
@@ -23,7 +25,9 @@ function setup(ids: string[]) {
 describe("buildWeeklyInput", () => {
   it("주 평균과 판별 한 줄 요약, 그 판의 코칭 제안을 담는다", () => {
     const { db, week } = setup(["KR_1", "KR_2"]);
-    saveCoaching(db, "KR_1", { coaching: sampleCoaching, model: "claude-sonnet-5-5", createdAt: 1, promptVersion: 2 });
+    const coaching = { coaching: sampleCoaching, model: "claude-sonnet-5-5", createdAt: 1 };
+    saveCoaching(db, "KR_1", { ...coaching, promptVersion: COACHING_PROMPT_VERSION });
+    saveCoaching(db, "KR_2", { ...coaching, promptVersion: COACHING_PROMPT_VERSION - 1 }); // 예전 기준이라 빠진다
     const input = buildWeeklyInput(db, week);
 
     expect(input).toMatchObject({
@@ -38,7 +42,32 @@ describe("buildWeeklyInput", () => {
       ],
     });
     expect(input.games.map((g) => g.coachingFocus)).toEqual([null, "상대 정글 위치 확인"]);
+    // 픽스처 한 판: 8:30 Syndra, 21:00 Caitlyn. 둘 다 나보다 골드가 적고 우리 진영
+    expect(input.deaths).toMatchObject({
+      total: { deaths: 4, games: 2 },
+      before10Min: { deaths: 2, games: 2 },
+      similarKiller: { deaths: 4, games: 2 },
+      similarKillerOnEnemySide: { deaths: 0, games: 0 },
+      farAheadKiller: { deaths: 0, games: 0 },
+    });
+    expect(input.deaths.byPhase.map((b) => b.count)).toEqual([2, 2, 0]);
+    expect(input.botLaneCs).toBeNull(); // 미드 판
     expect(JSON.stringify(input)).not.toContain("puuid");
+  });
+
+  it("바텀으로 간 판만 라인전 CS 차이를 구간별로 더한다", () => {
+    const { db, week } = setup(["KR_1", "KR_2", "KR_3"]);
+    const cs = (minutes: number[], csDiff: number): CsWindow => ({ minutes, csDiff });
+    week.matches.forEach((m, i) => {
+      m.position = i === 0 ? "MIDDLE" : "BOTTOM";
+      m.botLane!.ally.csSplit = { together: cs([3, 4, 5], -4), supportAway: cs([6, 7], -13), adcAway: cs([1], 0) };
+    });
+    expect(buildWeeklyInput(db, week).botLaneCs).toEqual({
+      games: 2,
+      together: { minutes: 6, csDiff: -8 },
+      supportAway: { minutes: 4, csDiff: -26 },
+      adcAway: { minutes: 2, csDiff: 0 },
+    });
   });
 });
 
