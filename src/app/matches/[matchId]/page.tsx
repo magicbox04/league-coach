@@ -170,7 +170,7 @@ export default async function MatchPage({ params }: { params: Promise<{ matchId:
           <h2>포지션별 비교</h2>
           <RoleTable roles={m.roles} />
           <p className="muted small">
-            골드 차이는 우리 - 상대, 딜 비중·킬 관여·시야는 우리 / 상대입니다. 시야 · 와드는 시야 점수 · 와드 설치 수.
+            골드 차이는 우리 - 상대, 딜 비중·킬 관여·미니언·시야는 우리 / 상대입니다. 15분 뒤 미니언은 팀이 먹은 라인 미니언 중 비중. 시야 · 와드는 시야 점수 · 와드 설치 수.
           </p>
         </section>
       )}

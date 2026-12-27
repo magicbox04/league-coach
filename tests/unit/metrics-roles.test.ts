@@ -45,6 +45,17 @@ describe("roleMatchups", () => {
     expect(roleMatchups(match, tl, me)[4].at10?.gold).toBe(0);
   });
 
+  it("15분 뒤 팀 라인 미니언 중 비중, 15분 전에 끝난 판이면 null", () => {
+    const tl = structuredClone(timeline);
+    const last = tl.info.frames.at(-1)!;
+    [10, 20, 30, 40, 100].forEach((cs, i) => {
+      last.participantFrames[i + 1].minionsKilled = tl.info.frames[15].participantFrames[i + 1].minionsKilled + cs;
+    });
+    expect(roleMatchups(match, tl, me).map((r) => r.ally.lateMinionShare)).toEqual([0.05, 0.1, 0.15, 0.2, 0.5]);
+    tl.info.frames.length = 14;
+    expect(roleMatchups(match, tl, me)[3].ally.lateMinionShare).toBeNull();
+  });
+
   it("레드 팀이면 레드 팀이 우리 팀", () => {
     const opp = findParticipant(match, "test-puuid-opp");
     const mid = roleMatchups(match, timeline, opp)[2];

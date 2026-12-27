@@ -16,6 +16,7 @@ export function RoleTable({ roles }: { roles: RoleMatchup[] }) {
             <th>최종 골드</th>
             <th>딜 비중</th>
             <th>킬 관여</th>
+            <th>15분 뒤 미니언</th>
             <th>시야 · 와드</th>
           </tr>
         </thead>
@@ -48,6 +49,12 @@ export function RoleTable({ roles }: { roles: RoleMatchup[] }) {
                 {percent(r.ally.killParticipation)} <span className="muted">/ {percent(r.enemy.killParticipation)}</span>
               </td>
               <td>
+                <Share value={r.ally.lateMinionShare} />{" "}
+                <span className="muted">
+                  / <Share value={r.enemy.lateMinionShare} />
+                </span>
+              </td>
+              <td>
                 {r.ally.visionScore} · {r.ally.wardsPlaced}{" "}
                 <span className="muted">
                   / {r.enemy.visionScore} · {r.enemy.wardsPlaced}
@@ -75,6 +82,10 @@ function Player({ p }: { p: PlayerLine }) {
       )}
     </>
   );
+}
+
+function Share({ value }: { value: number | null }) {
+  return <>{value === null ? "-" : percent(value)}</>;
 }
 
 function Diff({ value }: { value: LaneDiff | null }) {

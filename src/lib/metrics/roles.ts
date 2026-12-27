@@ -2,7 +2,7 @@ import type { ItemCatalog } from "@/lib/riot/items";
 import type { MatchDto, MatchParticipant, TimelineDto } from "@/lib/riot/types";
 import { totalCs } from "./basic";
 import { coreItemHistory, finalCoreItems } from "./items";
-import { laneDiffAt, type LaneDiff } from "./lane";
+import { frameAt, laneDiffAt, type LaneDiff } from "./lane";
 
 /** 포지션 순서: 탑, 정글, 미드, 원딜, 서폿 */
 export const POSITIONS = ["TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"] as const;
@@ -27,6 +27,8 @@ export interface PlayerLine {
   controlWards: number;
   /** 경기 끝에 가지고 있던 코어 아이템과 완성 시각(분). 타임라인 기록이 없으면 minute은 null */
   coreItems: { name: string; minute: number | null }[];
+  /** 15분 뒤 우리 팀이 먹은 라인 미니언 중 이 선수의 비중 (0~1). 15분 전에 끝난 판이면 null */
+  lateMinionShare: number | null;
 }
 
 /** 같은 포지션의 우리 팀과 상대 팀 선수 비교. 차이 값은 모두 (우리 - 상대) */
@@ -55,8 +57,22 @@ function coreItemsOf(p: MatchParticipant, timeline: TimelineDto, catalog?: ItemC
   return finalCoreItems(p, catalog).map((name) => ({ name, minute: null }));
 }
 
+/** 15분부터 마지막 기록까지 팀 라인 미니언을 누가 먹었나 */
+function lateMinionShare(p: MatchParticipant, match: MatchDto, timeline: TimelineDto): number | null {
+  const from = frameAt(timeline, 15);
+  const to = timeline.info.frames.at(-1);
+  if (!from || !to) return null;
+  const taken = (id: number) =>
+    (to.participantFrames[id]?.minionsKilled ?? 0) - (from.participantFrames[id]?.minionsKilled ?? 0);
+  const team = match.info.participants
+    .filter((q) => q.teamId === p.teamId)
+    .reduce((sum, q) => sum + taken(q.participantId), 0);
+  return team > 0 ? taken(p.participantId) / team : null;
+}
+
 function playerLine(
   p: MatchParticipant,
+  match: MatchDto,
   team: { kills: number; damage: number },
   timeline: TimelineDto,
   catalog?: ItemCatalog,
@@ -77,6 +93,7 @@ function playerLine(
     wardsKilled: p.wardsKilled,
     controlWards: p.detectorWardsPlaced,
     coreItems: coreItemsOf(p, timeline, catalog),
+    lateMinionShare: lateMinionShare(p, match, timeline),
   };
 }
 
@@ -103,8 +120,8 @@ export function roleMatchups(
       {
         position,
         isMe: ally.participantId === me.participantId,
-        ally: playerLine(ally, allyTeam, timeline, catalog),
-        enemy: playerLine(enemy, enemyTeam, timeline, catalog),
+        ally: playerLine(ally, match, allyTeam, timeline, catalog),
+        enemy: playerLine(enemy, match, enemyTeam, timeline, catalog),
         at10: laneDiffAt(timeline, ally.participantId, enemy.participantId, 10),
         at15: laneDiffAt(timeline, ally.participantId, enemy.participantId, 15),
         goldDiff: ally.goldEarned - enemy.goldEarned,

@@ -31,6 +31,7 @@ const player = (p: PlayerLine) => ({
   gold: p.gold,
   damageShare: round(p.damageShare, 2),
   killParticipation: round(p.killParticipation, 2),
+  lateMinionShare: p.lateMinionShare === null ? null : round(p.lateMinionShare, 2),
   visionScore: p.visionScore,
   wardsPlaced: p.wardsPlaced,
   wardsKilled: p.wardsKilled,
