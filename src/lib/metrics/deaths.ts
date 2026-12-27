@@ -27,6 +27,14 @@ export interface Death {
   killerLead: { gold: number; level: number } | null;
 }
 
+/** 죽인 상대가 이만큼 앞섰으면 실력보다 이미 벌어진 성장 차이로 본다 */
+const FAR_AHEAD_GOLD = 1_500;
+const FAR_AHEAD_LEVEL = 2;
+
+/** 죽인 상대가 나보다 크게 앞서 있었나. 챔피언에게 죽은 게 아니거나 기록이 없으면 null */
+export const killerFarAhead = ({ killerLead }: Death): boolean | null =>
+  killerLead && (killerLead.gold >= FAR_AHEAD_GOLD || killerLead.level >= FAR_AHEAD_LEVEL);
+
 /** participantId가 죽은 CHAMPION_KILL 이벤트를 시간순으로. */
 export function deathsOf(
   match: MatchDto,

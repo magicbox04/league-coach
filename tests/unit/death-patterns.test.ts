@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { computeMatchMetrics, type MatchMetrics } from "@/lib/metrics";
 import type { Death } from "@/lib/metrics/deaths";
-import { deathPatterns } from "@/lib/metrics/death-patterns";
+import { deathPatterns, deathTallies } from "@/lib/metrics/death-patterns";
 import { makeMatch } from "../fixtures/make-match";
 
 const base = (() => {
@@ -67,5 +67,29 @@ describe("deathPatterns", () => {
     const empty = deathPatterns([]);
     expect(empty.deaths).toBe(0);
     expect(empty.byZone).toEqual([]);
+  });
+});
+
+describe("deathTallies", () => {
+  it("죽인 상대의 성장 차이·진영·함께 죽은 아군별로 데스 수와 판 수를 센다", () => {
+    const at = (min: number, patch: Partial<Death>): Death => ({ ...death(min, 1, null), ...patch });
+    const tallies = deathTallies([
+      game(100, [
+        at(5, { killerLead: { gold: 1499, level: 1 }, ownSide: false }),
+        at(18, { killerLead: { gold: 200, level: 2 }, ownSide: false, alliesDown: ["Lulu"] }),
+        at(26, { killerLead: { gold: 1500, level: 0 }, ownSide: true, lostAfter: ["바론"] }),
+      ]),
+      game(100, [at(10, { killerLead: { gold: -300, level: 0 }, ownSide: true }), death(30, 0, null)]),
+      game(100, []),
+    ]);
+    expect(tallies).toEqual({
+      total: { deaths: 5, games: 2 },
+      before10Min: { deaths: 1, games: 1 },
+      similarKiller: { deaths: 2, games: 2 },
+      similarKillerOnEnemySide: { deaths: 1, games: 1 },
+      farAheadKiller: { deaths: 2, games: 1 },
+      withAlliesDown: { deaths: 1, games: 1 },
+      lostObjectiveAfter: { deaths: 1, games: 1 },
+    });
   });
 });

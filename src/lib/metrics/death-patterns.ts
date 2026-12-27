@@ -1,4 +1,5 @@
 import { LANE_PHASE_MIN } from "./bot-lane";
+import { killerFarAhead, type Death } from "./deaths";
 import type { MatchMetrics } from "./index";
 import { enemiesInvolved } from "./scenes";
 import { mapZone } from "./zone";
@@ -81,5 +82,31 @@ export function deathPatterns(matches: MatchMetrics[]): DeathPatterns {
       const { x, y } = teamId === 100 ? d.position : mirror(d.position);
       return [{ x, y, phase: phaseOf(d.timestamp).phase }];
     }),
+  };
+}
+
+/** 조건에 맞는 데스 수와, 그런 데스가 나온 판 수 */
+export interface DeathTally {
+  deaths: number;
+  games: number;
+}
+
+/** 반복된 실수인지 가리려고, 데스를 그때 상황별로 몇 번·몇 판에서 나왔는지 센다. */
+export function deathTallies(matches: MatchMetrics[]) {
+  const tally = (test: (d: Death) => boolean): DeathTally => {
+    const perGame = matches.map((m) => m.deathEvents.filter(test).length);
+    return { deaths: perGame.reduce((a, b) => a + b, 0), games: perGame.filter((n) => n > 0).length };
+  };
+  const similarKiller = (d: Death) => killerFarAhead(d) === false;
+  return {
+    total: tally(() => true),
+    before10Min: tally((d) => d.timestamp < 10 * 60_000),
+    /** 크게 앞서지 않은 상대에게 죽은 데스 */
+    similarKiller: tally(similarKiller),
+    similarKillerOnEnemySide: tally((d) => similarKiller(d) && d.ownSide === false),
+    /** 이미 크게 앞선 상대에게 죽은 데스 */
+    farAheadKiller: tally((d) => killerFarAhead(d) === true),
+    withAlliesDown: tally((d) => d.alliesDown.length > 0),
+    lostObjectiveAfter: tally((d) => d.lostAfter.length > 0),
   };
 }
