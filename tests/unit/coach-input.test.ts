@@ -33,10 +33,28 @@ describe("buildCoachingInput", () => {
     expect(input.goldLead[1]).toEqual({ minute: 10, team: 500, lane: 500 });
   });
 
-  it("데스는 시각·가해자·구역과 데스 뒤 잃은 것으로", () => {
+  it("데스는 시각·가해자·구역·데스 뒤 잃은 것과 그때 상황으로", () => {
     expect(input.deaths).toEqual([
-      { time: "8:30", killer: "Syndra", assists: ["LeeSin"], zone: "미드 라인", lostAfter: [] },
-      { time: "21:00", killer: "Caitlyn", assists: [], zone: "강", lostAfter: [] },
+      {
+        time: "8:30",
+        killer: "Syndra",
+        assists: ["LeeSin"],
+        zone: "미드 라인",
+        lostAfter: [],
+        side: "우리 진영",
+        alliesDown: [],
+        killerLead: { gold: -400, level: 0 },
+      },
+      {
+        time: "21:00",
+        killer: "Caitlyn",
+        assists: [],
+        zone: "강",
+        lostAfter: [],
+        side: "우리 진영",
+        alliesDown: [],
+        killerLead: { gold: -2000, level: 0 },
+      },
     ]);
   });
 

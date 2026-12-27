@@ -68,13 +68,13 @@ test.describe("경기 상세", () => {
     const scenes = page.getByRole("list", { name: "다시 볼 장면" }).getByRole("listitem");
     await expect(scenes).toHaveCount(2);
     await expect(scenes.nth(0)).toContainText("8:15부터 내 데스 (Syndra 외 1명) · 상대가 바람 용 가져감");
-    await expect(scenes.nth(1)).toContainText("20:45부터 내 데스 (Caitlyn 1:1)");
+    await expect(scenes.nth(1)).toContainText("20:45부터 내 데스 (Caitlyn 1명에게)");
 
     await expect(page.getByLabel("골드 리드 그래프").locator(".recharts-line")).toHaveCount(2);
 
     await expect(page.getByRole("heading", { name: "데스 2회" })).toBeVisible();
     const deaths = page.locator(".death-list li");
-    await expect(deaths.nth(0)).toContainText("8:30 Syndra (도움: LeeSin) → 1분 안에 바람 용 잃음");
+    await expect(deaths.nth(0)).toContainText("8:30 Syndra (도움: LeeSin) · 우리 진영 · 나보다 골드 -400, 레벨 0 → 1분 안에 바람 용 잃음");
     await expect(deaths.nth(1)).toContainText("21:00 Caitlyn");
     await expect(page.getByRole("img", { name: "데스 위치 지도" }).locator("circle")).toHaveCount(2);
   });

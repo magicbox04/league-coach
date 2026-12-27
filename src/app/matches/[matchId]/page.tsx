@@ -200,6 +200,11 @@ export default async function MatchPage({ params }: { params: Promise<{ matchId:
                   {d.assistChampions.length > 0 && (
                     <span className="muted"> (도움: {d.assistChampions.join(", ")})</span>
                   )}
+                  <span className="muted small">
+                    {d.ownSide !== null && ` · ${d.ownSide ? "우리" : "상대"} 진영`}
+                    {d.killerLead && ` · 나보다 골드 ${signed(d.killerLead.gold)}, 레벨 ${signed(d.killerLead.level)}`}
+                    {d.alliesDown.length > 0 && ` · ${d.alliesDown.join(", ")}도 함께 죽음`}
+                  </span>
                   {d.lostAfter.length > 0 && <span className="minus"> → 1분 안에 {d.lostAfter.join(", ")} 잃음</span>}
                 </li>
               ))}

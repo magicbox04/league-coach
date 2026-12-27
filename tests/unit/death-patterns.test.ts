@@ -15,6 +15,9 @@ const death = (min: number, enemies: number, position: Death["position"], lostAf
   killerChampion: enemies > 0 ? "Zed" : null,
   assistChampions: Array.from({ length: Math.max(0, enemies - 1) }, () => "LeeSin"),
   lostAfter,
+  alliesDown: [],
+  ownSide: null,
+  killerLead: null,
 });
 
 const game = (teamId: number, deaths: Death[]): MatchMetrics => ({ ...base, teamId, deathEvents: deaths });
@@ -34,7 +37,7 @@ describe("deathPatterns", () => {
   it("시간대와 관여 인원별로 센다", () => {
     expect(patterns.byPhase.map((b) => b.count)).toEqual([2, 1, 1]);
     expect(patterns.byEnemies).toEqual([
-      { label: "1:1", count: 1 },
+      { label: "1명", count: 1 },
       { label: "2명", count: 1 },
       { label: "3명 이상", count: 1 },
       { label: "포탑·미니언 등", count: 1 },

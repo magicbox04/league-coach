@@ -34,7 +34,7 @@ const METRICS: Metric[] = [
     value: (m) => m.deathEvents.filter((d) => d.timestamp < lanePhaseMs).length,
   },
   {
-    label: "1:1로 잡힌 데스",
+    label: "상대 1명에게 잡힌 데스",
     digits: 1,
     higherIsBetter: false,
     value: (m) => m.deathEvents.filter((d) => enemiesInvolved(d) === 1).length,

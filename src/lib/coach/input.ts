@@ -127,6 +127,9 @@ export function buildCoachingInput(m: MatchMetrics, average?: AggregateStats) {
       assists: d.assistChampions,
       zone: d.position ? mapZone(d.position, m.teamId) : null,
       lostAfter: d.lostAfter,
+      side: d.ownSide === null ? null : d.ownSide ? "우리 진영" : "상대 진영",
+      alliesDown: d.alliesDown,
+      killerLead: d.killerLead,
     })),
     objectives: m.objectives.map((o) => ({
       time: minutesToClock(o.timestamp / 60_000),

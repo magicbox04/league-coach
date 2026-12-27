@@ -12,6 +12,14 @@ export function frameAt(timeline: TimelineDto, minute: number) {
   return frame && frame.timestamp >= minute * 60_000 ? frame : undefined;
 }
 
+/** t(ms) 시점의 레벨 (LEVEL_UP 이벤트가 없으면 1) */
+export function levelAt(timeline: TimelineDto, participantId: number, t: number): number {
+  return timeline.info.frames
+    .flatMap((f) => f.events)
+    .filter((e) => e.type === "LEVEL_UP" && e.participantId === participantId && e.timestamp <= t)
+    .reduce((level, e) => Math.max(level, e.level ?? 1), 1);
+}
+
 export interface LaneDiff {
   minute: number;
   /** 모두 (나 - 상대) */

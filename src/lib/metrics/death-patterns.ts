@@ -21,7 +21,7 @@ export interface DeathPatterns {
   deaths: number;
   /** 라인전(~15분), 중반(15~25분), 후반(25분~) */
   byPhase: Bucket[];
-  /** 1:1, 2명, 3명 이상, 포탑·미니언 등 */
+  /** 상대 1명, 2명, 3명 이상, 포탑·미니언 등 */
   byEnemies: Bucket[];
   /** 구역별, 많은 순 */
   byZone: Bucket[];
@@ -39,11 +39,11 @@ const PHASES: { phase: Phase; label: string; until: number }[] = [
 
 const phaseOf = (timestamp: number) => PHASES.find((p) => timestamp / 60_000 < p.until)!;
 
-const ENEMIES = ["1:1", "2명", "3명 이상", "포탑·미니언 등"] as const;
+const ENEMIES = ["1명", "2명", "3명 이상", "포탑·미니언 등"] as const;
 
 function enemiesLabel(n: number): (typeof ENEMIES)[number] {
   if (n === 0) return "포탑·미니언 등";
-  if (n === 1) return "1:1";
+  if (n === 1) return "1명";
   return n === 2 ? "2명" : "3명 이상";
 }
 

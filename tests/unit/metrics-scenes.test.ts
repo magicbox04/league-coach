@@ -10,6 +10,9 @@ const death = (sec: number, killer: string | null, assists: string[] = []): Deat
   killerChampion: killer,
   assistChampions: assists,
   lostAfter: [],
+  alliesDown: [],
+  ownSide: null,
+  killerLead: null,
 });
 const taken = (sec: number, name: string, weight: number, takenBy: "ally" | "enemy" = "enemy"): ObjectiveEvent => ({
   timestamp: sec * 1000,
@@ -61,6 +64,13 @@ describe("replayScenes", () => {
     expect(replayScenes(deaths, objectives, [], 1).map((s) => s.start)).toEqual([285_000]);
   });
 
+  it("함께 죽은 아군이 있으면 적고, 상대 1명에게 잡힌 데스의 가산점은 없다", () => {
+    const together = { ...death(1500, "Darius"), alliesDown: ["FiddleSticks"] };
+    const scenes = replayScenes([together, death(1800, "Jax")], [], [], 1);
+    expect(scenes.map((s) => s.reasons)).toEqual([["내 데스 (Jax 1명에게)"]]);
+    expect(replayScenes([together], [], [])[0].reasons).toEqual(["내 데스 (Darius 1명에게, FiddleSticks도 함께 죽음)"]);
+  });
+
   it("1분 넘게 떨어진 일은 다른 장면이다", () => {
     expect(replayScenes([death(600, "Jax")], [taken(661, "바다 용", 2)], [])).toHaveLength(2);
   });
@@ -84,7 +94,7 @@ describe("replayScenes", () => {
       [],
       2,
     );
-    // 점수: 바론 4, 5분 처형 데스 3(라인전), 30분 Jax 데스 3(1:1), 포탑 1. 점수가 같으면 먼저 일어난 장면
+    // 점수: 바론 4, 5분 처형 데스 3(라인전), 30분 Jax 데스 3(1명에게), 포탑 1. 점수가 같으면 먼저 일어난 장면
     expect(scenes.map((s) => s.reasons)).toEqual([["내 데스 (포탑·미니언 등)"], ["상대가 바론 가져감"]]);
   });
 });

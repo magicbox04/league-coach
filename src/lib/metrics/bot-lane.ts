@@ -1,7 +1,7 @@
 import type { ItemCatalog } from "@/lib/riot/items";
 import type { MatchDto, MatchParticipant, TimelineDto } from "@/lib/riot/types";
 import { coreItemHistory, coreItemsAt } from "./items";
-import { frameAt } from "./lane";
+import { frameAt, levelAt } from "./lane";
 
 /** 라인전으로 보는 구간 (분) */
 export const LANE_PHASE_MIN = 15;
@@ -103,11 +103,6 @@ function duoReport(
 
   const until = untilMin * 60_000;
   const events = timeline.info.frames.flatMap((f) => f.events).filter((e) => e.timestamp <= until);
-  /** t 시점의 레벨 (LEVEL_UP 이벤트가 없으면 1) */
-  const levelAt = (id: number, t: number) =>
-    events
-      .filter((e) => e.type === "LEVEL_UP" && e.participantId === id && e.timestamp <= t)
-      .reduce((level, e) => Math.max(level, e.level ?? 1), 1);
   const quad = <T>(of: (p: MatchParticipant) => T): BotQuad<T> => ({
     adc: of(adc),
     support: of(sup),
@@ -139,7 +134,7 @@ function duoReport(
       victim: k.victimId === adc.participantId ? ("ADC" as const) : ("SUPPORT" as const),
       firstDown: gank ? ("GANK" as const) : first,
       killer: byId.get(k.killerId ?? 0)?.championName ?? null,
-      levels: quad((p) => levelAt(p.participantId, k.timestamp)),
+      levels: quad((p) => levelAt(timeline, p.participantId, k.timestamp)),
       coreItems: {
         adc: coreItemsAt(histories.adc, k.timestamp),
         support: coreItemsAt(histories.support, k.timestamp),

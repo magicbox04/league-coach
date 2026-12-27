@@ -36,8 +36,8 @@ export const enemiesInvolved = (d: Death) => (d.killerChampion ? 1 + d.assistCha
 function deathReason(d: Death): string {
   const n = enemiesInvolved(d);
   if (n === 0) return "내 데스 (포탑·미니언 등)";
-  if (n === 1) return `내 데스 (${d.killerChampion} 1:1)`;
-  return `내 데스 (${d.killerChampion} 외 ${n - 1}명)`;
+  const by = n === 1 ? `${d.killerChampion} 1명에게` : `${d.killerChampion} 외 ${n - 1}명`;
+  return `내 데스 (${by}${d.alliesDown.length > 0 ? `, ${d.alliesDown.join("·")}도 함께 죽음` : ""})`;
 }
 
 /**
@@ -76,8 +76,8 @@ export function replayScenes(
     ...deaths.map((d) => ({
       t: d.timestamp,
       kind: "death" as const,
-      // 라인전 데스와 1:1 데스는 내 플레이를 돌아보기 좋아 조금 더 쳐 준다
-      score: 2 + (d.timestamp < LANE_PHASE_MS ? 1 : 0) + (enemiesInvolved(d) === 1 ? 1 : 0),
+      // 라인전 데스와, 함께 죽은 아군 없이 상대 1명에게 잡힌 데스는 내 플레이를 돌아보기 좋아 조금 더 쳐 준다
+      score: 2 + (d.timestamp < LANE_PHASE_MS ? 1 : 0) + (enemiesInvolved(d) === 1 && d.alliesDown.length === 0 ? 1 : 0),
       text: deathReason(d),
     })),
     ...objectives
