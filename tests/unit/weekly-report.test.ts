@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { COACHING_PROMPT_VERSION } from "@/lib/coach/coach";
-import { buildWeeklyInput, getOrCreateWeeklyReport, isStale, WEEKLY_SYSTEM_PROMPT } from "@/lib/coach/weekly-report";
+import {
+  buildWeeklyInput,
+  getOrCreateWeeklyReport,
+  isStale,
+  WEEKLY_PROMPT_VERSION,
+  WEEKLY_SYSTEM_PROMPT,
+} from "@/lib/coach/weekly-report";
 import { openDatabase } from "@/lib/db/database";
-import { getWeeklyReport, saveCoaching, saveMatch } from "@/lib/db/repository";
+import { getWeeklyReport, saveCoaching, saveMatch, saveWeeklyReport } from "@/lib/db/repository";
 import { computeMatchMetrics } from "@/lib/metrics";
 import type { CsWindow } from "@/lib/metrics/bot-lane";
 import { buildWeeklySummary, parseWeekKey } from "@/lib/weekly";
@@ -73,7 +79,7 @@ describe("buildWeeklyInput", () => {
 
 describe("getOrCreateWeeklyReport", () => {
   it("리포트를 받아 그 주 경기 목록과 함께 저장한다", async () => {
-    const { db, week } = setup(["KR_1", "KR_2"]);
+    const { db, week } = setup(["KR_1", "KR_2", "KR_3"]);
     const { client, requests } = fakeAnthropic({ text: JSON.stringify(sampleWeeklyReport) });
     const result = await getOrCreateWeeklyReport(db, client, week, () => 99);
 
@@ -81,14 +87,15 @@ describe("getOrCreateWeeklyReport", () => {
       report: sampleWeeklyReport,
       model: "claude-sonnet-5-5",
       createdAt: 99,
-      matchIds: ["KR_2", "KR_1"],
+      matchIds: ["KR_3", "KR_2", "KR_1"],
+      promptVersion: WEEKLY_PROMPT_VERSION,
     });
     expect(getWeeklyReport(db, MONDAY)).toEqual(result);
     expect(requests[0].body.system).toBe(WEEKLY_SYSTEM_PROMPT);
   });
 
   it("경기가 그대로면 다시 부르지 않는다", async () => {
-    const { db, week } = setup(["KR_1"]);
+    const { db, week } = setup(["KR_1", "KR_2", "KR_3"]);
     const { client, requests } = fakeAnthropic({ text: JSON.stringify(sampleWeeklyReport) });
     await getOrCreateWeeklyReport(db, client, week);
     await getOrCreateWeeklyReport(db, client, week);
@@ -96,11 +103,11 @@ describe("getOrCreateWeeklyReport", () => {
   });
 
   it("경기가 더 들어오면 낡은 리포트로 보고 새로 만든다", async () => {
-    const before = setup(["KR_1"]);
+    const before = setup(["KR_1", "KR_2", "KR_3"]);
     const { client, requests } = fakeAnthropic({ text: JSON.stringify(sampleWeeklyReport) });
     const stored = await getOrCreateWeeklyReport(before.db, client, before.week);
 
-    const after = setup(["KR_1", "KR_2"]);
+    const after = setup(["KR_1", "KR_2", "KR_3", "KR_4"]);
     expect(isStale(stored, before.week)).toBe(false);
     expect(isStale(stored, after.week)).toBe(true);
 
@@ -108,10 +115,21 @@ describe("getOrCreateWeeklyReport", () => {
     expect(requests).toHaveLength(2);
   });
 
-  it("경기가 없는 주는 요청하지 않는다", async () => {
-    const { db } = setup([]);
+  it("예전 프롬프트로 만든 리포트는 새로 만들어 덮어쓴다", async () => {
+    const { db, week } = setup(["KR_1", "KR_2", "KR_3"]);
+    const { client, requests } = fakeAnthropic({ text: JSON.stringify(sampleWeeklyReport) });
+    const stored = await getOrCreateWeeklyReport(db, client, week);
+    saveWeeklyReport(db, MONDAY, { ...stored, promptVersion: WEEKLY_PROMPT_VERSION - 1 });
+
+    await getOrCreateWeeklyReport(db, client, week);
+    expect(requests).toHaveLength(2);
+    expect(getWeeklyReport(db, MONDAY)?.promptVersion).toBe(WEEKLY_PROMPT_VERSION);
+  });
+
+  it("3판보다 적은 주는 요청하지 않는다", async () => {
+    const { db, week } = setup(["KR_1", "KR_2"]);
     const { client, requests } = fakeAnthropic({ text: "{}" });
-    await expect(getOrCreateWeeklyReport(db, client, buildWeeklySummary([], MONDAY))).rejects.toThrow("경기가 없습니다");
+    await expect(getOrCreateWeeklyReport(db, client, week)).rejects.toThrow("3판부터");
     expect(requests).toHaveLength(0);
   });
 });

@@ -8,7 +8,7 @@ test.describe("경기 목록", () => {
     await expect(page.getByText("테스트 소환사#KR1")).toBeVisible();
 
     const rows = page.locator("tbody tr");
-    await expect(rows).toHaveCount(3);
+    await expect(rows).toHaveCount(4);
     await expect(rows.nth(0)).toContainText("승");
     await expect(rows.nth(0)).toContainText("Ahri");
     await expect(rows.nth(0)).toContainText("vs Syndra");

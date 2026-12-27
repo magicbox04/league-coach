@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { isStale } from "@/lib/coach/weekly-report";
+import { isOutdatedReport, isStale, MIN_WEEKLY_GAMES } from "@/lib/coach/weekly-report";
 import { loadRiotId } from "@/lib/config";
 import { getWeeklyReport } from "@/lib/db/repository";
 import { percent, shortDateTime, signed } from "@/lib/format";
@@ -30,6 +30,12 @@ export default async function WeeklyPage({ searchParams }: { searchParams: Promi
   const older = index >= 0 ? weekKeys[index + 1] : weekKeys.find((k) => k < week.weekKey);
   const newer = index > 0 ? weekKeys[index - 1] : undefined;
   const stored = getWeeklyReport(db, week.weekStart);
+  const refreshReason =
+    stored && isStale(stored, week)
+      ? "리포트를 만든 뒤 이 주의 경기가 바뀌었습니다."
+      : stored && isOutdatedReport(stored)
+        ? "예전 판정 기준으로 만든 리포트입니다."
+        : undefined;
   const { stats, previousWeek } = week;
   const prev = previousWeek.games > 0 ? previousWeek : undefined;
 
@@ -62,15 +68,22 @@ export default async function WeeklyPage({ searchParams }: { searchParams: Promi
 
           <section>
             <h2>AI 주간 리포트</h2>
-            {stored && isStale(stored, week) && (
-              <p className="notice small">리포트를 만든 뒤 이 주의 경기가 바뀌었습니다. 다시 분석할 수 있어요.</p>
-            )}
-            {stored && <WeeklyReportView stored={stored} />}
-            {(!stored || isStale(stored, week)) && (
-              <AiRequestButton
-                url={`/api/weekly/${week.weekKey}/report`}
-                label={stored ? "다시 분석" : "AI 주간 리포트 받기"}
-              />
+            {stats.games < MIN_WEEKLY_GAMES ? (
+              <p className="muted">
+                {MIN_WEEKLY_GAMES}판부터 리포트를 받을 수 있습니다 (지금 {stats.games}판). 판이 너무 적으면 반복된 패턴을 볼 수
+                없습니다.
+              </p>
+            ) : (
+              <>
+                {refreshReason && <p className="notice small">{refreshReason} 다시 분석할 수 있어요.</p>}
+                {stored && <WeeklyReportView stored={stored} />}
+                {(!stored || refreshReason) && (
+                  <AiRequestButton
+                    url={`/api/weekly/${week.weekKey}/report`}
+                    label={stored ? "다시 분석" : "AI 주간 리포트 받기"}
+                  />
+                )}
+              </>
             )}
           </section>
 

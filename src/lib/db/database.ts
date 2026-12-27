@@ -52,6 +52,10 @@ const MIGRATIONS = [
   -- 이 컬럼 전에 만든 코칭은 1
   ALTER TABLE coachings ADD COLUMN prompt_version INTEGER NOT NULL DEFAULT 1;
   `,
+  `
+  -- 이 컬럼 전에 만든 주간 리포트는 1
+  ALTER TABLE weekly_reports ADD COLUMN prompt_version INTEGER NOT NULL DEFAULT 1;
+  `,
 ];
 
 export function openDatabase(path: string): DatabaseSync {

@@ -14,9 +14,9 @@ test.describe("경기 상세", () => {
     await expect(summary).toContainText("5 / 2 / 6");
     await expect(summary).toContainText("KDA 5.50");
     await expect(summary).toContainText("분당 8.4");
-    // 최근 3판 평균 KDA: (5+1+5 + 6+2+6) / (2+6+2) = 2.5
-    await expect(summary).toContainText("내 평균 2.50 (+3.00)");
-    await expect(page.getByText("평균은 최근 3판 기준입니다")).toBeVisible();
+    // 최근 4판 평균 KDA: (5+1+5+5 + 6+2+6+6) / (2+6+2+2) = 3
+    await expect(summary).toContainText("내 평균 3.00 (+2.50)");
+    await expect(page.getByText("평균은 최근 4판 기준입니다")).toBeVisible();
     await expect(laneRow("내 평균 10분")).toContainText("+10.0");
 
     const at10 = laneRow("10분");

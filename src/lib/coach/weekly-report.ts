@@ -10,6 +10,12 @@ import { CoachingError, Point, requestStructured, type CoachClient } from "./coa
 import { summarizeAverage } from "./input";
 import { isOutdated } from "./service";
 
+/** 이보다 적은 판으로는 반복된 패턴을 볼 수 없어 리포트를 만들지 않는다 */
+export const MIN_WEEKLY_GAMES = 3;
+
+/** 프롬프트나 응답 형식을 바꾸면 올린다. 예전 버전 리포트는 다시 분석할 수 있다 */
+export const WEEKLY_PROMPT_VERSION = 2;
+
 export const WeeklyReportSchema = z.object({
   summary: z.string().describe("이번 주를 두세 문장으로 정리"),
   patterns: z.array(Point).describe("여러 판에 걸쳐 반복된 패턴 1~4개. 좋은 것과 나쁜 것을 모두 포함"),
@@ -97,11 +103,14 @@ export function isStale(stored: StoredWeeklyReport, week: WeeklySummary): boolea
   return current.length !== reported.length || current.some((id, i) => id !== reported[i]);
 }
 
+/** 지금 프롬프트보다 예전 버전으로 만든 리포트인지 */
+export const isOutdatedReport = (stored: StoredWeeklyReport) => stored.promptVersion < WEEKLY_PROMPT_VERSION;
+
 const pending = new Map<number, Promise<StoredWeeklyReport>>();
 
 /**
- * 저장된 리포트가 그 주 경기와 그대로 맞으면 다시 부르지 않는다.
- * 경기가 더 들어왔으면 새로 만든다 (사용자가 버튼으로 요청했을 때만 불린다).
+ * 저장된 리포트가 그 주 경기와 그대로 맞고 지금 프롬프트로 만든 것이면 다시 부르지 않는다.
+ * 경기가 더 들어왔거나 예전 프롬프트로 만들었으면 새로 만든다 (사용자가 버튼으로 요청했을 때만 불린다).
  */
 export function getOrCreateWeeklyReport(
   db: DatabaseSync,
@@ -109,11 +118,11 @@ export function getOrCreateWeeklyReport(
   week: WeeklySummary,
   now = () => Date.now(),
 ): Promise<StoredWeeklyReport> {
-  if (week.matches.length === 0) {
-    return Promise.reject(new CoachingError("이 주에는 경기가 없습니다."));
+  if (week.matches.length < MIN_WEEKLY_GAMES) {
+    return Promise.reject(new CoachingError(`주간 리포트는 한 주에 ${MIN_WEEKLY_GAMES}판부터 만들 수 있습니다.`));
   }
   const stored = getWeeklyReport(db, week.weekStart);
-  if (stored && !isStale(stored, week)) return Promise.resolve(stored);
+  if (stored && !isStale(stored, week) && !isOutdatedReport(stored)) return Promise.resolve(stored);
 
   const inFlight = pending.get(week.weekStart);
   if (inFlight) return inFlight;
@@ -129,6 +138,7 @@ export function getOrCreateWeeklyReport(
         model,
         createdAt: now(),
         matchIds: week.matches.map((m) => m.matchId),
+        promptVersion: WEEKLY_PROMPT_VERSION,
       };
       saveWeeklyReport(db, week.weekStart, created);
       return created;

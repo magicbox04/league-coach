@@ -106,27 +106,39 @@ export interface StoredWeeklyReport {
   model: string;
   createdAt: number;
   matchIds: string[];
+  /** 만들 때 쓴 프롬프트 버전 (WEEKLY_PROMPT_VERSION) */
+  promptVersion: number;
 }
 
 export function getWeeklyReport(db: DatabaseSync, weekStart: number): StoredWeeklyReport | undefined {
   const row = db
-    .prepare("SELECT match_ids, model, report_json, created_at FROM weekly_reports WHERE week_start = ?")
-    .get(weekStart) as { match_ids: string; model: string; report_json: string; created_at: number } | undefined;
+    .prepare("SELECT match_ids, model, report_json, created_at, prompt_version FROM weekly_reports WHERE week_start = ?")
+    .get(weekStart) as
+    | { match_ids: string; model: string; report_json: string; created_at: number; prompt_version: number }
+    | undefined;
   return (
     row && {
       report: JSON.parse(row.report_json),
       model: row.model,
       createdAt: row.created_at,
       matchIds: JSON.parse(row.match_ids),
+      promptVersion: row.prompt_version,
     }
   );
 }
 
 export function saveWeeklyReport(db: DatabaseSync, weekStart: number, stored: StoredWeeklyReport): void {
   db.prepare(
-    `INSERT OR REPLACE INTO weekly_reports (week_start, match_ids, model, report_json, created_at)
-     VALUES (?, ?, ?, ?, ?)`,
-  ).run(weekStart, JSON.stringify(stored.matchIds), stored.model, JSON.stringify(stored.report), stored.createdAt);
+    `INSERT OR REPLACE INTO weekly_reports (week_start, match_ids, model, report_json, created_at, prompt_version)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+  ).run(
+    weekStart,
+    JSON.stringify(stored.matchIds),
+    stored.model,
+    JSON.stringify(stored.report),
+    stored.createdAt,
+    stored.promptVersion,
+  );
 }
 
 export function getItemCatalog(db: DatabaseSync, patch: string): ItemCatalog | undefined {
