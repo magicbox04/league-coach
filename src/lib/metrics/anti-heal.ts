@@ -4,6 +4,8 @@ import { itemHistory } from "./items";
 
 export interface HealLine {
   champion: string;
+  /** 정글러의 heal은 정글 몬스터를 잡으며 얻은 회복이 섞여 다른 포지션보다 늘 크다 */
+  jungler: boolean;
   /** 흡혈·자가 회복·아군 회복을 모두 더한 회복량 */
   heal: number;
   /** 그중 아군에게 준 회복 */
@@ -31,6 +33,7 @@ function teamHealing(players: MatchParticipant[], timeline: TimelineDto, catalog
   const healing = players
     .map((p) => ({
       champion: p.championName,
+      jungler: p.teamPosition === "JUNGLE",
       heal: p.totalHeal,
       healOnTeammates: p.totalHealsOnTeammates,
       shieldOnTeammates: p.totalDamageShieldedOnTeammates,

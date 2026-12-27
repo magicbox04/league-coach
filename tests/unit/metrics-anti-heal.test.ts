@@ -44,14 +44,26 @@ describe("antiHealReport", () => {
   });
 
   it("회복량 많은 순, 아군 회복·보호막 따로", () => {
-    expect(report.ally.healing[0]).toEqual({ champion: "Garen", heal: 9000, healOnTeammates: 0, shieldOnTeammates: 0 });
+    expect(report.ally.healing[0]).toEqual({
+      champion: "Garen",
+      jungler: false,
+      heal: 9000,
+      healOnTeammates: 0,
+      shieldOnTeammates: 0,
+    });
     expect(report.ally.healing.find((h) => h.champion === "Lulu")).toEqual({
       champion: "Lulu",
+      jungler: false,
       heal: 9000,
       healOnTeammates: 7000,
       shieldOnTeammates: 9000,
     });
     expect(report.enemy.healing.map((h) => h.champion)[0]).toBe("Darius");
+  });
+
+  it("회복량에 정글링이 섞인 정글러를 표시한다", () => {
+    const junglers = [...report.ally.healing, ...report.enemy.healing].filter((h) => h.jungler);
+    expect(junglers.map((h) => h.champion)).toEqual(["Vi", "LeeSin"]);
   });
 
   it("아무도 안 샀으면 빈 배열, 아이템 정보가 없으면 null", () => {

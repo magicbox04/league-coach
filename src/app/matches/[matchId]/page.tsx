@@ -159,7 +159,7 @@ export default async function MatchPage({ params }: { params: Promise<{ matchId:
           <h2>회복 견제</h2>
           <HealingTable ally={m.healing.ally} enemy={m.healing.enemy} />
           <p className="muted small">
-            회복량은 흡혈·자가 회복·아군 회복을 모두 더한 값입니다. 보호막은 치감으로 줄지 않습니다. 치감 아이템은 처음 산
+            회복량은 흡혈·자가 회복·아군 회복을 모두 더한 값이고, 정글러는 몬스터를 잡으며 얻은 회복도 들어가 크게 나옵니다. 보호막은 치감으로 줄지 않습니다. 치감 아이템은 처음 산
             것(처형인의 대검·망각의 구 같은 하위 아이템 포함)과 시각입니다. 누가 갔어야 했는지는 AI 코칭이 판단합니다.
           </p>
         </section>

@@ -32,6 +32,7 @@ function HealingRow({ label, team }: { label: string; team: TeamHealing }) {
         {team.healing.slice(0, TOP).map((h) => (
           <div key={h.champion}>
             {h.champion} {num(h.heal)}
+            {h.jungler && <span className="muted small"> 정글링 포함</span>}
             {(h.healOnTeammates > 0 || h.shieldOnTeammates > 0) && (
               <span className="muted small">
                 {" "}
